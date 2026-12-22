@@ -1,68 +1,53 @@
 import { useEffect } from "react";
-import { useTheme } from "../context/ThemeContext.jsx";
 
 /**
- * Scroll-triggered reveal. Any element with `className="reveal"` fades + rises
- * into place once. `data-stagger` offsets siblings inside a grid.
+ * Anything with `className="reveal"` fades and rises into place the first time
+ * it comes into view. `data-stagger` offsets cards that share a grid and
+ * `data-delay="0.1"` offsets one element.
+ *
+ * Layout calls this once. It watches for elements added later, so content that
+ * arrives from the server is picked up without every page asking.
  */
-export function useReveal(deps = []) {
-  const { motion } = useTheme();
-
+export function useReveal() {
   useEffect(() => {
-    const lively = motion !== "Calm";
-    const dur = lively ? 0.75 : 0.95;
-    const timers = [];
+    const show = (element) => element.setAttribute("data-shown", "");
 
-    const root = document.documentElement.style;
-    root.setProperty("--reveal-dist", lively ? "26px" : "14px");
-    root.setProperty("--reveal-dur", `${dur}s`);
-
-    // Stagger cards that sit in the same grid.
-    document.querySelectorAll("[data-stagger]").forEach((el) => {
-      const sibs = Array.from(el.parentElement?.children || []).filter((c) =>
-        c.hasAttribute("data-stagger"),
-      );
-      el.dataset.delay = (sibs.indexOf(el) % 3) * 0.1;
-    });
-
-    const els = Array.from(
-      document.querySelectorAll(".reveal:not(.is-visible)"),
-    );
-
-    if (typeof IntersectionObserver === "undefined") {
-      els.forEach((el) => el.classList.add("is-visible"));
-      return;
-    }
-
-    const io = new IntersectionObserver(
+    const seen = new IntersectionObserver(
       (entries) => {
-        entries.forEach((e) => {
-          if (!e.isIntersecting) return;
-          const el = e.target;
-          const delay = Number(el.dataset.delay || 0);
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const element = entry.target;
+          seen.unobserve(element);
 
-          el.style.transitionDelay = `${delay}s`;
-          el.classList.add("is-visible");
-          io.unobserve(el);
+          const siblings = element.hasAttribute("data-stagger")
+            ? [...element.parentElement.children]
+            : [];
+          const delay = siblings.length
+            ? (siblings.indexOf(element) % 4) * 0.08
+            : Number(element.dataset.delay || 0);
 
-          const t = setTimeout(
-            () => {
-              if (el) el.style.transitionDelay = "";
-            },
-            (delay + dur) * 1000 + 100,
-          );
-          timers.push(t);
-        });
+          setTimeout(() => show(element), delay * 1000);
+        }
       },
-      { threshold: 0.01, rootMargin: "60px 0px 60px 0px" },
+      { threshold: 0.01, rootMargin: "60px 0px" },
     );
 
-    els.forEach((el) => io.observe(el));
+    const watch = (root) => {
+      if (root.nodeType !== 1) return;
+      if (root.matches(".reveal:not([data-shown])")) seen.observe(root);
+      root.querySelectorAll(".reveal:not([data-shown])").forEach((el) => seen.observe(el));
+    };
+
+    watch(document.body);
+
+    const added = new MutationObserver((changes) => {
+      for (const change of changes) change.addedNodes.forEach(watch);
+    });
+    added.observe(document.body, { childList: true, subtree: true });
 
     return () => {
-      io.disconnect();
-      timers.forEach((t) => clearTimeout(t));
+      seen.disconnect();
+      added.disconnect();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [motion, ...deps]);
+  }, []);
 }

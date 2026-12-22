@@ -1,148 +1,115 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { CameraArt } from "./ClayArt.jsx";
 import CoverImage from "./CoverImage.jsx";
-import { Squiggle } from "./Decor.jsx";
+import { ServerLoader } from "./ServerLoader.jsx";
+import { EmptyState, Heading } from "./ui.jsx";
 import { ArrowLeftIcon, ArrowRightIcon } from "./icons.jsx";
 import { useEvents } from "../context/EventsContext.jsx";
-import { ServerLoader } from "./ServerLoader.jsx";
+import { useSite } from "../context/SiteContext.jsx";
+import { shortDate } from "../lib/format.js";
 
-// Page 3 of the sketch: one wide photo from a past meetup with the details
-// beside it, and arrows to step through the other albums.
-export default function GlimpsesSection({ albums = [] }) {
-  const { ready } = useEvents();
+const CHANGE_EVERY = 6000;
+
+// One wide photo from a past meetup with the details beside it, and arrows to
+// step through the others.
+export default function GlimpsesSection() {
+  const { ready, albums } = useEvents();
+  const { venue } = useSite();
   const [index, setIndex] = useState(0);
-  const [isFading, setIsFading] = useState(false);
-  const [isPaused, setIsPaused] = useState(false);
-  const fadeTimeoutRef = useRef(null);
+  const [paused, setPaused] = useState(false);
 
-  const album = albums[index];
-  const photo = album?.photos?.[0];
-
-  const step = useCallback(
-    (direction) => {
-      if (isFading || albums.length <= 1) return;
-
-      setIsFading(true);
-      if (fadeTimeoutRef.current) clearTimeout(fadeTimeoutRef.current);
-
-      fadeTimeoutRef.current = setTimeout(() => {
-        setIndex((current) => (current + direction + albums.length) % albums.length);
-        setIsFading(false);
-      }, 220);
-    },
-    [albums.length, isFading],
-  );
-
-  // Auto-switch to next album every 5 seconds (5000ms), paused on hover
-  useEffect(() => {
-    if (albums.length <= 1 || isPaused) return;
-
-    const timer = setInterval(() => {
-      step(1);
-    }, 5000);
-
-    return () => clearInterval(timer);
-  }, [albums.length, isPaused, step]);
+  const album = albums[index % Math.max(albums.length, 1)];
+  const step = (by) => setIndex((current) => (current + by + albums.length) % albums.length);
 
   useEffect(() => {
-    return () => {
-      if (fadeTimeoutRef.current) clearTimeout(fadeTimeoutRef.current);
-    };
-  }, []);
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (albums.length < 2 || paused || still) return;
 
-  const arrowButton =
-    "clay clay-press grid h-11 w-11 place-items-center rounded-full bg-white text-ink transition-transform duration-200 active:scale-95";
+    const timer = setTimeout(
+      () => setIndex((current) => (current + 1) % albums.length),
+      CHANGE_EVERY,
+    );
+    return () => clearTimeout(timer);
+  }, [albums.length, paused, index]);
 
   return (
-    <section id="gallery" className="px-5 py-16 sm:px-6 md:px-10 md:py-24">
+    <section id="gallery" className="px-3 py-14 sm:px-6 md:px-10 md:py-20">
       <div className="mx-auto max-w-shell">
-        <div className="reveal">
-          <h2 className="mt-3 text-[30px] font-extrabold leading-[1.12] tracking-[-0.03em] sm:text-[38px] md:text-[44px]">
-            From the past events
-          </h2>
-          <Squiggle className="mt-3 h-3 w-24 text-accent/55" />
+        <div className="reveal mb-8 flex flex-wrap items-end justify-between gap-4 px-2 sm:px-0 md:mb-10">
+          <Heading>From the past meetups</Heading>
+          <Link to="/gallery" className="btn btn-white">
+            Whole gallery
+            <ArrowRightIcon className="h-4 w-4" />
+          </Link>
         </div>
 
-        <div
-          onMouseEnter={() => setIsPaused(true)}
-          onMouseLeave={() => setIsPaused(false)}
-          className="reveal clay mt-9 overflow-hidden rounded-panel bg-white md:mt-12"
-        >
-          {!ready ? (
-            <ServerLoader message="Loading photo gallery..." hint="Fetching event glimpses..." />
-          ) : album ? (
-            <div
-              className={`grid items-stretch lg:grid-cols-2 transition-all duration-300 ease-smooth ${
-                isFading ? "opacity-0 scale-[0.99] blur-[2px]" : "opacity-100 scale-100 blur-0"
-              }`}
+        {!ready ? (
+          <ServerLoader message="Getting the photos" />
+        ) : !album ? (
+          <EmptyState art={CameraArt} title="No photos yet">
+            Pictures from the meetups will show up here.
+          </EmptyState>
+        ) : (
+          <div
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+            onFocus={() => setPaused(true)}
+            onBlur={() => setPaused(false)}
+            className="clay clay-white grid gap-6 rounded-[22px] p-4 sm:rounded-panel sm:p-5 lg:grid-cols-[1.5fr_1fr] lg:gap-10"
+          >
+            <Link
+              to={`/gallery/${album.id}`}
+              aria-label={`Photos from ${shortDate(album.id)}`}
+              className="block h-[250px] overflow-hidden rounded-[16px] sm:h-[400px] sm:rounded-[20px] lg:h-[480px]"
             >
-              <div className="h-[260px] sm:h-[380px] lg:h-[520px]">
-                <CoverImage
-                  src={photo?.src}
-                  alt={photo?.alt || `Photo from ${album.title}`}
-                  label="MEETUP PHOTO"
-                />
+              <CoverImage
+                key={album.id}
+                src={album.photos[0].src}
+                alt={album.photos[0].alt}
+                className="menu-pop h-full w-full"
+              />
+            </Link>
+
+            <div className="flex flex-col justify-center gap-7 px-2 pb-3 sm:px-4 lg:pl-0">
+              <div>
+                <h3 className="text-[30px] font-black leading-[1.1] tracking-[-0.025em] sm:text-[38px]">
+                  {shortDate(album.id)}
+                </h3>
+                <p className="mt-3 text-[16.5px] leading-[1.7] text-muted">
+                  {album.count} {album.count === 1 ? "photo" : "photos"} from {venue.shortName}.
+                </p>
               </div>
 
-              <div className="flex w-full max-w-[560px] flex-col justify-center gap-6 px-5 py-10 sm:px-8 sm:py-14 md:px-12 lg:px-16">
-                <div>
-                  <div className="text-[12px] font-bold uppercase tracking-[0.11em] text-subtle">
-                    {album.date}
-                  </div>
-                  <h3 className="mt-3 text-[24px] font-extrabold leading-[1.2] tracking-[-0.025em] sm:text-[30px]">
-                    {album.title}
-                  </h3>
-                  <p className="mt-4 text-[15px] leading-[1.7] text-muted sm:text-[16px]">
-                    {album.place} · {album.count}{" "}
-                    {album.count === 1 ? "photo" : "photos"} from the day.
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <Link
-                    to="/gallery"
-                    className="clay clay-press rounded-btn bg-ink px-8 py-4 text-[15px] font-bold text-white hover:text-white"
-                  >
-                    Gallery
-                  </Link>
-
-                  {albums.length > 1 && (
-                    <div className="ml-auto flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => step(-1)}
-                        aria-label="Previous event"
-                        className={arrowButton}
-                      >
-                        <ArrowLeftIcon className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => step(1)}
-                        aria-label="Next event"
-                        className={arrowButton}
-                      >
-                        <ArrowRightIcon className="h-4 w-4" />
-                      </button>
+              {/* The rest of the roll, small */}
+              {album.photos.length > 1 && (
+                <div className="grid grid-cols-3 gap-3">
+                  {album.photos.slice(1, 4).map((photo) => (
+                    <div key={photo.id} className="clay-sm clay-white rounded-[14px] p-1.5">
+                      <CoverImage src={photo.src} alt="" className="aspect-square rounded-[10px]" />
                     </div>
-                  )}
+                  ))}
                 </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-3">
+                <Link to={`/gallery/${album.id}`} className="btn btn-primary">
+                  Open the album
+                </Link>
+                {albums.length > 1 && (
+                  <div className="flex gap-2.5">
+                    <button type="button" onClick={() => step(-1)} aria-label="Previous meetup" className="btn btn-white h-12 w-12 p-0">
+                      <ArrowLeftIcon className="h-5 w-5" />
+                    </button>
+                    <button type="button" onClick={() => step(1)} aria-label="Next meetup" className="btn btn-white h-12 w-12 p-0">
+                      <ArrowRightIcon className="h-5 w-5" />
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
-          ) : (
-            <div className="px-5 py-16 text-center sm:px-6 md:px-10">
-              <p className="text-[16px] text-muted">
-                Photos from the meetups will show up here.
-              </p>
-              <Link
-                to="/gallery"
-                className="clay clay-press mt-6 inline-block rounded-btn bg-ink px-8 py-4 text-[15px] font-bold text-white hover:text-white"
-              >
-                Gallery
-              </Link>
-            </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </section>
   );

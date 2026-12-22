@@ -1,92 +1,64 @@
-import { useParams, Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import Avatar from "../components/Avatar.jsx";
 import BackLink from "../components/BackLink.jsx";
 import NotFound from "./NotFound.jsx";
-import { Orb, Rings } from "../components/Decor.jsx";
-import { ArrowRightIcon, SparkleIcon } from "../components/icons.jsx";
-import { useReveal } from "../hooks/useReveal.js";
+import { usePageTitle } from "../hooks/usePageTitle.js";
 import { getTestimonial, testimonials } from "../data/testimonials.js";
+import { toneAt } from "../lib/tones.js";
 
 export default function TestimonialDetail() {
   const { id } = useParams();
   const person = getTestimonial(id);
-
-  useReveal([id]);
+  usePageTitle(person?.name);
 
   if (!person) return <NotFound />;
 
-  const others = testimonials.filter((other) => other.id !== person.id).slice(0, 3);
+  // Same colour here as on the home page.
+  const index = testimonials.indexOf(person);
+  const others = [1, 2, 3].map((step) => (index + step) % testimonials.length);
 
   return (
-    <article className="relative isolate mx-auto max-w-shell px-5 pb-24 pt-12 sm:px-6 md:px-10">
-      <Orb className="pointer-events-none absolute -left-24 -top-10 -z-10 h-64 w-64 text-accent blur-3xl" />
-      <Rings className="pointer-events-none absolute -right-20 top-0 -z-10 hidden h-72 w-72 text-accent md:block" />
+    <article className="mx-auto max-w-[960px] px-4 pb-10 pt-6 sm:px-6 md:pt-10">
+      <BackLink to={-1}>Back</BackLink>
 
-      <BackLink to="/">Back home</BackLink>
-
-      <header className="reveal mt-8 flex items-center gap-4">
-        <Avatar person={person} size={64} ring />
-        <div className="min-w-0">
-          <h1 className="text-[24px] font-extrabold tracking-[-0.03em] sm:text-[30px]">
-            {person.name}
-          </h1>
-          <p className="mt-1 text-[14px] font-semibold text-subtle sm:text-[15px]">
-            {person.role}
-          </p>
+      <div className={`clay mt-6 rounded-panel p-7 sm:p-12 ${toneAt(index)}`}>
+        <h1 className="font-display text-[27px] font-black leading-[1.25] tracking-[-0.02em] sm:text-[40px]">
+          “{person.quote}”
+        </h1>
+        <div className="mt-8 flex flex-wrap items-center gap-4">
+          <Avatar person={{ ...person, avatar: person.photo }} size={60} />
+          <div className="mr-auto">
+            <p className="font-display text-[19px] font-black">{person.name}</p>
+            <p className="text-[15px] text-[#3c4668]">{person.role}</p>
+          </div>
+          <span className="btn-white rounded-full px-5 py-2.5 font-display text-[15.5px] font-extrabold text-accent-deep">
+            {person.outcome}
+          </span>
         </div>
-      </header>
+      </div>
 
-      {person.outcome && (
-        <div className="clay-inset reveal mt-6 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-[13px] font-bold text-accent">
-          <SparkleIcon className="h-4 w-4" />
-          {person.outcome}
-        </div>
-      )}
-
-      <blockquote
-        data-delay="0.06"
-        className="reveal clay mt-9 rounded-panel bg-white p-7 text-[20px] font-bold leading-[1.5] tracking-[-0.02em] text-ink sm:p-9 sm:text-[26px]"
-      >
-        “{person.quote}”
-      </blockquote>
-
-      <div
-        data-delay="0.12"
-        className="reveal mt-9 flex max-w-[68ch] flex-col gap-5 text-[16px] leading-[1.8] text-muted sm:text-[17px]"
-      >
-        {person.story.map((paragraph, index) => (
-          <p key={index}>{paragraph}</p>
+      <div className="mx-auto mt-10 flex max-w-[66ch] flex-col gap-5 text-[17.5px] leading-[1.8] text-muted sm:text-[18.5px]">
+        {person.story.map((paragraph) => (
+          <p key={paragraph}>{paragraph}</p>
         ))}
       </div>
 
-      {others.length > 0 && (
-        <section className="reveal mt-16 border-t border-line pt-10">
-          <h2 className="text-[13px] font-extrabold uppercase tracking-[0.09em] text-ink">
-            More from the room
-          </h2>
-
-          <div className="mt-6 grid gap-4 sm:grid-cols-3">
-            {others.map((other) => (
-              <Link
-                key={other.id}
-                to={`/testimonials/${other.id}`}
-                className="clay clay-press group flex flex-col rounded-card bg-white p-5"
-              >
-                <p className="line-clamp-3 text-[14px] leading-relaxed text-muted">
-                  “{other.quote}”
-                </p>
-                <div className="mt-4 flex items-center gap-2.5">
-                  <Avatar person={other} size={30} />
-                  <span className="truncate text-[13px] font-bold text-ink">
-                    {other.name}
-                  </span>
-                  <ArrowRightIcon className="ml-auto h-4 w-4 shrink-0 text-faint transition-transform duration-300 ease-smooth group-hover:translate-x-0.5" />
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+      <h2 className="mt-16 text-[26px] font-black tracking-[-0.02em]">More from the room</h2>
+      <div className="mt-6 grid gap-5 sm:grid-cols-3">
+        {others.map((otherIndex) => {
+          const other = testimonials[otherIndex];
+          return (
+            <Link
+              key={other.id}
+              to={`/testimonials/${other.id}`}
+              className={`clay clay-press flex flex-col rounded-card p-6 ${toneAt(otherIndex)}`}
+            >
+              <p className="flex-1 font-display text-[17px] font-bold leading-[1.5]">“{other.quote}”</p>
+              <p className="mt-4 text-[14.5px] font-semibold text-[#3c4668]">{other.name}</p>
+            </Link>
+          );
+        })}
+      </div>
     </article>
   );
 }

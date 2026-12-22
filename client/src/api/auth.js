@@ -21,3 +21,12 @@ export async function getCurrentUser() {
   const data = await api.get("/auth/me");
   return data.user;
 }
+
+export async function updateName(name) {
+  const data = await api.patch("/auth/me", { name });
+  return data.user;
+}
+
+export function changePassword(currentPassword, newPassword) {
+  return api.post("/auth/password", { currentPassword, newPassword });
+}

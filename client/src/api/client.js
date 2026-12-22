@@ -2,6 +2,10 @@ import axios from "axios";
 
 const TOKEN_KEY = "b4:token";
 
+// Fired when the server says the session is over, so the page can stop
+// showing someone as signed in.
+export const SIGNED_OUT_EVENT = "b4:signed-out";
+
 export function getToken() {
   return localStorage.getItem(TOKEN_KEY);
 }
@@ -28,12 +32,23 @@ api.interceptors.request.use((request) => {
 // Give back just the data, and turn server errors into a plain Error
 // with the message the server sent.
 api.interceptors.response.use(
-  (response) => response.data,
+  (response) => {
+    // A web page instead of data means VITE_API_URL points at the wrong place.
+    if (typeof response.data === "string" && response.data.trimStart().startsWith("<")) {
+      return Promise.reject(new Error("We couldn't reach the server. Try again in a bit."));
+    }
+    return response.data;
+  },
   (error) => {
     const status = error.response?.status;
-    const message = error.response?.data?.error || "Something went wrong.";
+    const message = error.response
+      ? error.response.data?.error || "Something went wrong."
+      : "We couldn't reach the server. Check your connection and try again.";
 
-    if (status === 401) clearToken();
+    if (status === 401 && getToken()) {
+      clearToken();
+      window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+    }
 
     return Promise.reject(new Error(message));
   },

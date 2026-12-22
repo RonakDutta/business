@@ -35,3 +35,13 @@ export function joinEvent(eventId, paymentRef) {
 export function leaveEvent(eventId) {
   return api.delete(`/events/${eventId}/rsvp`);
 }
+
+export function deletePhoto(photoId) {
+  return api.delete(`/photos/${photoId}`);
+}
+
+// Organisers only: who is coming, with emails and payment status.
+export async function getDoorList(eventId) {
+  const data = await api.get(`/events/${eventId}/rsvps`);
+  return data.attendees;
+}

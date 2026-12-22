@@ -1,259 +1,199 @@
 import { useParams } from "react-router-dom";
-import CoverImage from "../components/CoverImage.jsx";
 import Avatar from "../components/Avatar.jsx";
-import AvatarStack from "../components/AvatarStack.jsx";
+import AttendeeList from "../components/AttendeeList.jsx";
 import BackLink from "../components/BackLink.jsx";
-import EventMeta from "../components/EventMeta.jsx";
+import Countdown from "../components/Countdown.jsx";
+import CoverImage from "../components/CoverImage.jsx";
 import EventActionBar from "../components/EventActionBar.jsx";
+import EventComments from "../components/EventComments.jsx";
 import MapEmbed from "../components/MapEmbed.jsx";
 import MetroRoute from "../components/MetroRoute.jsx";
-import AttendeeList from "../components/AttendeeList.jsx";
-import EventComments from "../components/EventComments.jsx";
+import { ServerLoader } from "../components/ServerLoader.jsx";
+import { EmptyState, Pill } from "../components/ui.jsx";
+import { CalendarArt } from "../components/ClayArt.jsx";
+import { CalendarPlusIcon, ClockIcon, MapPinIcon, TicketIcon } from "../components/icons.jsx";
 import NotFound from "./NotFound.jsx";
-import { useReveal } from "../hooks/useReveal.js";
-import { HOST } from "../data/events.js";
 import { useEvents } from "../context/EventsContext.jsx";
-import { Squiggle, Sparkle, DotSwatch, ClayBall } from "../components/Decor.jsx";
+import { useSite } from "../context/SiteContext.jsx";
+import { usePageTitle } from "../hooks/usePageTitle.js";
+import { dateParts, googleCalendarUrl, priceLabel, shortDate } from "../lib/format.js";
 
-/* ===========================================================================
-   EVENT DETAIL
-
-   THE HOLE. A 2-column grid with the prose left and a tall sticky sidebar
-   right only works if the prose is the longer of the two. Ours is four
-   sentences and the sidebar carried a map, so the left column ran out and left
-   a screen-height of white. Fixed by deleting the sidebar: every section is
-   full width and stacked on a fixed label rail, which can't leave a hole no
-   matter how short the content beside it gets.
-
-   RSVP lives in the floating bar (EventActionBar) and nowhere else. It was
-   briefly a stub on the ticket plus a closing band — that put the price in
-   four places, stacked a second black panel on top of the footer's, and made
-   the ticket's last column read as a stray "GOING 3". One RSVP control, one
-   price, one black panel on the page.
-
-   The shape: a ticket (cover + perforation + facts), then sections on a label
-   rail — editorial rather than listing.
-   =========================================================================== */
-
-/** Section heading in the left rail. Sticky so it stays with its content. */
-function Row({ label, count, children }) {
+function Fact({ Icon, tone, title, children }) {
   return (
-    <section className="clay-soft clay-edge reveal relative grid grid-cols-1 gap-x-10 gap-y-5 overflow-clip rounded-panel border bg-white p-6 sm:p-8 lg:grid-cols-[170px_1fr]">
-      <div className="lg:sticky lg:top-28 lg:self-start">
-        <h2 className="text-[20px] font-extrabold tracking-[-0.02em] text-ink">
-          {label}
-        </h2>
-        <Squiggle className="mt-2 h-2.5 w-16 text-accent/50" />
-        {count && (
-          <div className="mt-2 text-[13px] font-semibold text-subtle">
-            {count}
-          </div>
-        )}
+    <div className={`clay flex items-center gap-4 rounded-card p-5 sm:p-6 ${tone}`}>
+      <span className="clay-sm clay-white grid h-13 w-13 shrink-0 place-items-center rounded-[13px] text-accent">
+        <Icon className="h-6 w-6" />
+      </span>
+      <div className="min-w-0">
+        <p className="font-display text-[18px] font-black leading-snug">{title}</p>
+        <p className="mt-0.5 text-[14.5px] leading-snug text-[#3c4668]">{children}</p>
       </div>
+    </div>
+  );
+}
 
-      <div className="min-w-0">{children}</div>
+function Block({ title, children }) {
+  return (
+    <section className="reveal">
+      <div className="clay clay-white rounded-[22px] p-6 sm:rounded-panel sm:p-9">
+        <h2 className="mb-5 text-[25px] font-black tracking-[-0.02em] sm:text-[30px]">{title}</h2>
+        {children}
+      </div>
     </section>
   );
 }
 
 export default function EventDetail() {
   const { id } = useParams();
-  const { getEventById } = useEvents();
+  const { getEventById, ready, loadError, reloadEvents } = useEvents();
+  const { host, settings } = useSite();
   const event = getEventById(id);
+  usePageTitle(event ? shortDate(event.id) : "Meetup");
 
-  useReveal([id]);
-
+  if (!event && !ready) {
+    return (
+      <div className="mx-auto max-w-shell px-4 pt-10 sm:px-6 md:px-10">
+        <ServerLoader message="Getting the details" />
+      </div>
+    );
+  }
+  if (!event && loadError) {
+    return (
+      <div className="mx-auto max-w-shell px-4 pt-10 sm:px-6 md:px-10">
+        <EmptyState
+          art={CalendarArt}
+          title="This page didn't load"
+          action={
+            <button type="button" onClick={reloadEvents} className="btn btn-primary">
+              Try again
+            </button>
+          }
+        >
+          {loadError}
+        </EmptyState>
+      </div>
+    );
+  }
   if (!event) return <NotFound />;
 
-  const isPast = event.status === "past";
-
-  const statusCls = event.cancelled
-    ? "bg-red-600 text-white"
-    : isPast
-      ? "bg-white/20 text-white"
-      : "bg-accent text-white";
+  const { isPast, cancelled, location } = event;
+  const { weekday, day, month, year } = dateParts(event.id);
 
   return (
     <>
-      {/* Extra phone padding reserves room for the two-row action bar. */}
-      <article className="mx-auto max-w-shell px-5 pb-32 pt-6 sm:px-6 sm:pt-8 md:px-10">
+      <article className="mx-auto max-w-shell px-4 pb-28 pt-6 sm:px-6 md:px-10 md:pt-10">
         <BackLink to={-1}>Back</BackLink>
 
-        {/* ---- The ticket ---------------------------------------------- */}
-        <div className="reveal relative isolate mt-5">
-        <div
-          aria-hidden
-          className="pattern-dots absolute inset-0 -z-10 translate-x-2.5 translate-y-3 rounded-panel sm:translate-x-4 sm:translate-y-4"
-        />
-        <ClayBall className="absolute -bottom-5 -left-3 z-10 h-10 w-10 sm:-left-5 sm:h-12 sm:w-12" />
-        <Sparkle className="bob pointer-events-none absolute -right-2 -top-4 z-10 h-9 w-9 text-accent [--r:14deg] sm:-right-4 sm:-top-5 sm:h-11 sm:w-11" />
-        <div className="clay-soft clay-edge overflow-hidden rounded-panel border bg-white">
-          <header className="relative bg-ink">
-            {/*
-              On phones the image is a clean banner and the type sits on the
-              ink panel *below* it — the long title used to be absolutely
-              positioned over a 250px photo and buried it whole. From sm up
-              there's room, so the block goes back to an overlay on the image
-              with a scrim.
-            */}
-            <div className="h-[190px] sm:h-[300px] md:h-[440px]">
-              <CoverImage
-                src={event.image}
-                alt={event.title}
-                label="EVENT COVER"
-                className="h-full w-full"
-                loading="eager"
-              />
+        <header className="clay clay-white mt-5 grid gap-6 rounded-[22px] p-4 sm:rounded-panel sm:p-5 lg:grid-cols-[1.15fr_1fr] lg:gap-10">
+          <CoverImage
+            src={event.image}
+            loading="eager"
+            className="h-[230px] rounded-[16px] sm:h-[360px] sm:rounded-[20px] lg:h-[440px]"
+          />
+
+          <div className="flex flex-col justify-center px-2 pb-4 sm:px-4 lg:py-6 lg:pl-0">
+            {(cancelled || isPast) && (
+              <Pill tone={cancelled ? "red" : "grey"} className="mb-4">
+                {cancelled ? "Cancelled" : "This one has been"}
+              </Pill>
+            )}
+            <h1 className="text-balance text-[36px] font-black leading-[1.06] tracking-[-0.03em] sm:text-[50px]">
+              {weekday}, {day} {month} {isPast && year}
+            </h1>
+            <p className="mt-3 text-[17.5px] leading-relaxed text-muted">{event.title}</p>
+
+            <div className="mt-6 flex items-center gap-3">
+              <Avatar person={host} size={46} />
+              <p className="text-[15.5px]">
+                Hosted by <b className="font-display font-black">{host.name}</b>
+              </p>
             </div>
 
-            {/* Scrim. Overlay only — on mobile the type isn't on the photo. */}
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 hidden bg-gradient-to-t from-ink via-ink/60 to-ink/10 sm:block"
-            />
-
-            <div className="relative p-5 sm:absolute sm:inset-x-0 sm:bottom-0 sm:p-6 md:p-10">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span
-                  className={`rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.06em] ${statusCls}`}
-                >
-                  {event.cancelled
-                    ? "Cancelled"
-                    : isPast
-                      ? "Past event"
-                      : "Upcoming"}
-                </span>
-                <span className="text-[13px] font-semibold text-white/70">
-                  {event.place}
-                </span>
+            {!isPast && !cancelled && (
+              <div className="mt-7">
+                <Countdown to={event.startsAt} />
               </div>
-
-              <h1 className="mt-3.5 max-w-[820px] text-[23px] font-extrabold leading-[1.12] tracking-[-0.03em] text-white [text-wrap:balance] sm:mt-4 sm:text-[30px] sm:leading-[1.08] md:text-[46px]">
-                {event.title}
-              </h1>
-
-              <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4">
-                <div className="flex items-center gap-3">
-                  <Avatar person={HOST} size={40} ring />
-                  <div>
-                    <div className="text-[14px] font-bold text-white">
-                      Hosted by {HOST.name}
-                    </div>
-                    <div className="mt-0.5 text-[11px] font-bold uppercase tracking-[0.08em] text-white/50">
-                      {HOST.role}
-                    </div>
-                  </div>
-                </div>
-
-                {event.attendeeCount > 0 && (
-                  <div className="flex items-center gap-3">
-                    <span className="hidden h-8 w-px bg-white/15 sm:block" />
-                    <AvatarStack
-                      people={event.attendees}
-                      total={event.attendeeCount}
-                      max={5}
-                      size={32}
-                      className="[&_span]:ring-ink"
-                    />
-                    <span className="text-[13px] font-bold text-white/70">
-                      {event.attendeeCount} {isPast ? "came" : "going"}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-          </header>
-
-          {/*
-            The perforation. Two notches punched into the seam turn what was a
-            hard black-to-white edge (which read as a sharp, un-rounded card
-            end) into a ticket tear: the notches round off the ink block's
-            bottom corners and the dashed line reads as the tear between stub
-            and ticket. Notch fill matches the page canvas behind the card.
-          */}
-          <div className="relative border-t border-dashed border-line-strong">
-            <span
-              aria-hidden="true"
-              className="absolute -left-3.5 top-0 h-7 w-7 -translate-y-1/2 rounded-full bg-canvas clay-inset"
-            />
-            <span
-              aria-hidden="true"
-              className="absolute -right-3.5 top-0 h-7 w-7 -translate-y-1/2 rounded-full bg-canvas clay-inset"
-            />
-            <EventMeta event={event} />
+            )}
           </div>
-        </div>
+        </header>
+
+        <div className="mt-6 grid gap-5 md:grid-cols-3">
+          <Fact Icon={ClockIcon} tone="clay-sky" title="11:00 AM to 1:00 PM">
+            {isPast || cancelled ? (
+              "Every second Saturday"
+            ) : (
+              <a
+                href={googleCalendarUrl(event)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 font-semibold underline underline-offset-4"
+              >
+                <CalendarPlusIcon className="h-4 w-4" />
+                Add to Google Calendar
+              </a>
+            )}
+          </Fact>
+          <Fact Icon={MapPinIcon} tone="clay-rose" title={location.shortName}>
+            {location.address}
+          </Fact>
+          <Fact Icon={TicketIcon} tone="clay-butter" title={`${priceLabel(event.entryFee)} entry`}>
+            {event.entryFee === 0
+              ? "Nothing to pay for this one"
+              : settings.upiId
+                ? "Paid by UPI when you reserve"
+                : "Paid at the door"}
+          </Fact>
         </div>
 
-        {/* ---- Sections on a rail -------------------------------------- */}
-        <div className="mt-10 flex flex-col gap-6 sm:mt-14 sm:gap-8">
-          {/* The fee is on the ticket. It was also the rail count and the first
-              line of the body — the same number three times in one screen. */}
-          <Row label="Details">
-            <DotSwatch className="pointer-events-none absolute -right-2 -top-2 hidden h-16 w-20 text-accent/15 sm:block" />
+        <div className="mt-6 flex flex-col gap-6">
+          <Block title="What happens">
             <div className="flex max-w-[68ch] flex-col gap-4">
-              {event.description.map((para, i) => (
-                <p key={i} className="text-[16px] leading-[1.75] text-muted">
-                  {para}
+              {event.description.map((paragraph) => (
+                <p key={paragraph} className="text-[17px] leading-[1.75] text-muted">
+                  {paragraph}
                 </p>
               ))}
             </div>
-          </Row>
+          </Block>
 
-          <Row label="Getting there" count={event.location.shortName}>
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-[260px_1fr]">
-              <div>
-                {event.location.gate && (
-                  <p className="clay-blue inline-flex items-center gap-2 rounded-btn px-3.5 py-1.5 text-[12.5px] font-bold text-accent">
-                    Enter via {event.location.gate}
-                  </p>
-                )}
-
-                <MetroRoute metro={event.location.metro} className="mt-6" />
-
-                {event.helpline && (
-                  <p className="mt-6 text-[12.5px] leading-relaxed text-subtle">
-                    Lost on the day? Call{" "}
-                    <a
-                      href={`tel:${event.helpline}`}
-                      className="font-bold text-accent"
-                    >
-                      {event.helpline}
-                    </a>
-                    . Directions only, not for questions about the event.
-                  </p>
-                )}
-              </div>
-
-              {/* The map earns width here rather than height in a sidebar. */}
-              <div className="clay-soft clay-edge overflow-hidden rounded-card border">
-                <MapEmbed
-                  location={event.location}
-                  title={event.location.name}
-                />
-              </div>
-            </div>
-          </Row>
-
-          <Row
-            label={isPast ? "Who came" : "Who's coming"}
-            count={`${event.attendeeCount.toLocaleString("en-IN")} ${isPast ? "attended" : "going"}`}
-          >
+          <Block title={isPast ? "Who came" : "Who's coming"}>
             <AttendeeList
               attendees={event.attendees}
               total={event.attendeeCount}
               past={isPast}
-              host={HOST}
-              bare
+              host={host}
             />
-          </Row>
+          </Block>
 
-          {/* Only on editions that have actually happened — there's nothing to
-              say about a room nobody has sat in yet. */}
-          {isPast && !event.cancelled && (
-            <Row label="Comments">
+          {isPast && !cancelled && (
+            <Block title="How it went">
               <EventComments event={event} />
-            </Row>
+            </Block>
+          )}
+
+          {!isPast && (
+            <Block title="Getting there">
+              <div className="grid gap-8 lg:grid-cols-[320px_1fr]">
+                <div>
+                  <MetroRoute metro={location.metro} />
+                  {location.gate && (
+                    <p className="mt-6 text-[16.5px] leading-relaxed">
+                      Come in through <b>{location.gate}</b>.
+                    </p>
+                  )}
+                  {event.helpline && (
+                    <p className="mt-2 text-[15.5px] leading-relaxed text-muted">
+                      Lost on the day? Call{" "}
+                      <a href={`tel:${event.helpline}`} className="font-bold text-accent-deep underline underline-offset-4">
+                        {event.helpline}
+                      </a>
+                      , for directions only.
+                    </p>
+                  )}
+                </div>
+                <MapEmbed location={location} className="min-h-[320px]" />
+              </div>
+            </Block>
           )}
         </div>
       </article>

@@ -1,100 +1,166 @@
 import { Link } from "react-router-dom";
-import EventCard from "./EventCard.jsx";
-import { ClayCalendar } from "./Decor.jsx";
-import { ArrowRightIcon, CalendarIcon, ClockIcon, MapPinIcon } from "./icons.jsx";
-import { VENUE } from "../data/venue.js";
-import { useEvents } from "../context/EventsContext.jsx";
+import AvatarStack from "./AvatarStack.jsx";
+import { CalendarArt } from "./ClayArt.jsx";
+import Countdown from "./Countdown.jsx";
+import CoverImage from "./CoverImage.jsx";
+import DateChip from "./DateChip.jsx";
 import { ServerLoader } from "./ServerLoader.jsx";
+import { Heading, Pill } from "./ui.jsx";
+import { ArrowRightIcon, CheckIcon, ClockIcon, MapPinIcon, TicketIcon } from "./icons.jsx";
+import { useEvents } from "../context/EventsContext.jsx";
+import { useRsvp } from "../context/RsvpContext.jsx";
+import { useSite } from "../context/SiteContext.jsx";
+import { dateParts, daysAway, priceLabel } from "../lib/format.js";
 
-const FACTS = [
-  { Icon: CalendarIcon, label: "Every second Saturday" },
-  { Icon: ClockIcon, label: "11:00 AM, 1:00 PM" },
-  { Icon: MapPinIcon, label: VENUE.shortName },
-];
+const longDate = (id) => {
+  const { weekday, day, month } = dateParts(id);
+  return `${weekday}, ${day} ${month}`;
+};
 
-// Page 2 of the sketch: the pitch, how the meetup runs and the buttons on the
-// left, the next meetup's card on the right.
-export default function UpcomingSection({ events = [] }) {
-  const { ready } = useEvents();
-  const nextEvent = events.find((event) => !event.cancelled) || events[0];
+function Fact({ Icon, children }) {
+  return (
+    <li className="flex items-center gap-3">
+      <span className="clay-sm clay-sky grid h-11 w-11 shrink-0 place-items-center rounded-[12px] text-accent">
+        <Icon className="h-5 w-5" />
+      </span>
+      <span className="text-[16px] font-semibold text-ink">{children}</span>
+    </li>
+  );
+}
+
+function NextMeetup({ event }) {
+  const { isGoing } = useRsvp();
+  const going = isGoing(event.id);
 
   return (
-    <section
-      id="events"
-      className="band-white relative px-5 py-16 sm:px-6 md:px-10 md:py-24"
-    >
-      <div className="mx-auto max-w-shell">
-        <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
-          <div className="reveal">
-            <h2 className="text-[30px] font-extrabold leading-[1.12] tracking-[-0.03em] sm:text-[38px] md:text-[44px]">
-              Upcoming event
-            </h2>
+    <article className="clay clay-white grid gap-7 rounded-[22px] p-4 sm:rounded-panel sm:p-5 lg:grid-cols-[1.05fr_1fr] lg:gap-10">
+      <div className="relative min-h-[240px] sm:min-h-[340px]">
+        <CoverImage
+          src={event.image}
+          className="absolute inset-0 h-full w-full rounded-[16px] sm:rounded-[20px]"
+        />
+        {going && (
+          <Pill tone="green" className="absolute right-4 top-4 px-4 py-2 text-[14px]">
+            <CheckIcon className="h-4 w-4" />
+            You're going
+          </Pill>
+        )}
+      </div>
 
-            <p className="mt-5 max-w-[420px] text-[17px] leading-[1.7] text-muted sm:text-[19px]">
-              Attend the next event and feel supported.
-            </p>
-
-            <div className="mt-8 flex items-center gap-6">
-              <ul className="flex flex-col gap-3">
-                {FACTS.map(({ Icon, label }) => (
-                  <li key={label} className="flex items-center gap-3.5">
-                    <span className="clay grid h-10 w-10 shrink-0 place-items-center rounded-[13px] bg-white text-accent">
-                      <Icon className="h-[18px] w-[18px]" />
-                    </span>
-                    <span className="text-[15px] font-bold text-ink sm:text-[16px]">
-                      {label}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-
-              <ClayCalendar className="pointer-events-none hidden h-auto w-[170px] shrink-0 sm:block" />
-            </div>
-
-            <div className="mt-9 flex flex-wrap items-center gap-4">
-              <Link
-                to={nextEvent ? `/events/${nextEvent.id}` : "/events"}
-                className="clay clay-press inline-flex items-center justify-center gap-2 rounded-btn bg-ink px-7 py-4 text-[15px] font-bold text-white hover:text-white"
-              >
-                Wish to attend
-                <ArrowRightIcon className="h-4 w-4" />
-              </Link>
-
-              <Link
-                to="/guidelines"
-                className="text-[15px] font-bold text-accent underline underline-offset-4 transition-colors duration-200 hover:text-ink"
-              >
-                Guidelines
-              </Link>
-            </div>
-          </div>
-
-          <div>
-            <div className="reveal mb-4 flex justify-end">
-              <Link
-                to="/events"
-                className="clay clay-press group inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[13.5px] font-bold text-ink"
-              >
-                See all
-                <ArrowRightIcon className="h-4 w-4 transition-transform duration-300 ease-smooth group-hover:translate-x-0.5" />
-              </Link>
-            </div>
-
-            {!ready ? (
-              <ServerLoader message="Loading upcoming event..." hint="Fetching latest event details..." />
-            ) : nextEvent ? (
-              <EventCard event={nextEvent} variant="upcoming" />
-            ) : (
-              <div className="reveal clay rounded-panel bg-white py-16 text-center">
-                <p className="text-[16px] font-bold text-ink">No dates up yet</p>
-                <p className="mx-auto mt-2 max-w-[300px] text-sm leading-relaxed text-muted">
-                  The next edition has not been announced. It runs every second
-                  Saturday, check back in a few days.
-                </p>
-              </div>
-            )}
-          </div>
+      <div className="flex flex-col justify-center gap-6 px-2 pb-3 sm:px-4 lg:py-5 lg:pl-0">
+        <div>
+          <h3 className="text-[32px] font-black leading-[1.08] tracking-[-0.025em] sm:text-[42px]">
+            {longDate(event.id)}
+          </h3>
+          <p className="mt-2 text-[16px] text-muted">{event.title}</p>
         </div>
+
+        <Countdown to={event.startsAt} />
+
+        <ul className="flex flex-col gap-3">
+          <Fact Icon={ClockIcon}>11:00 AM to 1:00 PM</Fact>
+          <Fact Icon={MapPinIcon}>{event.location.name}</Fact>
+          <Fact Icon={TicketIcon}>{priceLabel(event.entryFee)}</Fact>
+        </ul>
+
+        {event.attendeeCount > 0 && (
+          <div className="flex items-center gap-3">
+            <AvatarStack people={event.attendees} total={event.attendeeCount} size={36} />
+            <span className="text-[15px] font-semibold text-muted">
+              {event.attendeeCount} going
+            </span>
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-3">
+          <Link to={`/events/${event.id}`} className="btn btn-lg btn-primary">
+            {going ? "See your seat" : "Reserve my seat"}
+            <ArrowRightIcon className="h-5 w-5" />
+          </Link>
+          <Link to="/guidelines" className="btn btn-lg btn-white">
+            Guidelines
+          </Link>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function LaterMeetup({ event, tone }) {
+  return (
+    <Link
+      to={`/events/${event.id}`}
+      className={`clay clay-press flex items-center gap-4 rounded-card p-4 pr-6 ${tone}`}
+    >
+      <DateChip date={event.id} cancelled={event.cancelled} />
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-[18px] font-black leading-snug">
+          {longDate(event.id)}
+        </span>
+        <span className="block text-[14.5px] text-muted">
+          {event.cancelled ? "Cancelled" : `${daysAway(event.id)}, ${event.location.shortName}`}
+        </span>
+      </span>
+      <ArrowRightIcon className="h-5 w-5 shrink-0 text-accent" />
+    </Link>
+  );
+}
+
+/* If no dates have been put up yet, the fortnight still says when the next
+   one falls, so nobody lands on an empty page. */
+function ExpectedMeetup({ date }) {
+  const { venue } = useSite();
+  const { day, month } = date ? dateParts(date) : {};
+
+  return (
+    <div className="clay clay-white flex flex-col items-center gap-6 rounded-panel p-8 text-center sm:flex-row sm:gap-10 sm:p-12 sm:text-left">
+      <CalendarArt day={day} month={month} className="w-[170px] shrink-0" />
+      <div>
+        <h3 className="text-[30px] font-black leading-[1.1] tracking-[-0.025em] sm:text-[38px]">
+          {date ? longDate(date) : "Every second Saturday"}
+        </h3>
+        <p className="mt-3 max-w-[480px] text-[16.5px] leading-[1.7] text-muted">
+          We meet every second Saturday, 11:00 AM to 1:00 PM at {venue.shortName}.
+          Booking for this one isn't open yet.
+        </p>
+        <Link to="/events" className="btn btn-primary mt-6">
+          Look at past meetups
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+export default function UpcomingSection() {
+  const { ready, upcomingEvents, nextEvent, expectedDate } = useEvents();
+  const later = upcomingEvents.filter((event) => event.id !== nextEvent?.id).slice(0, 2);
+
+  return (
+    <section id="events" className="px-3 py-14 sm:px-6 md:px-10 md:py-20">
+      <div className="mx-auto max-w-shell">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4 px-2 sm:px-0 md:mb-10">
+          <Heading>Next Saturday in the room</Heading>
+          <Link to="/events" className="btn btn-white">
+            All events
+            <ArrowRightIcon className="h-4 w-4" />
+          </Link>
+        </div>
+
+        {!ready ? (
+          <ServerLoader message="Getting the next date" />
+        ) : nextEvent ? (
+          <NextMeetup event={nextEvent} />
+        ) : (
+          <ExpectedMeetup date={expectedDate} />
+        )}
+
+        {ready && later.length > 0 && (
+          <div className="mt-6 grid gap-5 sm:grid-cols-2">
+            {later.map((event, index) => (
+              <LaterMeetup key={event.id} event={event} tone={index ? "clay-lilac" : "clay-peach"} />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

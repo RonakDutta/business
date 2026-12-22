@@ -1,188 +1,138 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useSavedEvents } from "../context/SavedEventsContext.jsx";
+import AttendDialog from "./AttendDialog.jsx";
+import DateChip from "./DateChip.jsx";
+import { ConfirmDialog, ErrorNote } from "./ui.jsx";
+import { CheckIcon, HeartIcon, ShareIcon } from "./icons.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useRsvp } from "../context/RsvpContext.jsx";
+import { useSavedEvents } from "../context/SavedEventsContext.jsx";
+import { useToast } from "../context/ToastContext.jsx";
 import { useShare } from "../hooks/useShare.js";
-import AttendDialog from "./AttendDialog.jsx";
-import AvatarStack from "./AvatarStack.jsx";
-import { HeartIcon, ShareIcon, CheckIcon } from "./icons.jsx";
 import { priceLabel } from "../lib/format.js";
 
-const MONTHS = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
-
 /**
- * Floating bar pinned to the bottom of the viewport.
- * The page reserves space for it with pb-32 so it never covers the footer.
- *
- * Pill-shaped rather than a slab, and it leads with the date chip and carries
- * the room with it — the two things that make someone decide. The price is in
- * the button, so the bar states the offer once instead of twice.
- *
- * On a phone the title block used to be hidden entirely, which left the two
- * icons and the button alone in a `justify-between` row — so they sprayed to
- * the corners with a hole in the middle. The title stays now and takes the
- * slack; `share` is what gives way instead, since it's the one thing here you
- * can do from anywhere else on the page.
+ * The bar pinned to the bottom of an event page: the date, save, share, and the
+ * one button that matters. The page leaves room for it with bottom padding.
  */
 export default function EventActionBar({ event }) {
   const { isSaved, toggle } = useSavedEvents();
   const { share, shared } = useShare(event);
   const { user } = useAuth();
-  const { isGoing, confirm, cancel } = useRsvp();
+  const { isGoing, paymentStatus, cancel } = useRsvp();
+  const toast = useToast();
   const navigate = useNavigate();
 
-  const [payOpen, setPayOpen] = useState(false);
+  const [dialog, setDialog] = useState(null); // null | "attend" | "leave"
+  const [leaving, setLeaving] = useState(false);
+  const [leaveError, setLeaveError] = useState("");
 
+  const { cancelled, isPast } = event;
   const saved = isSaved(event.id);
   const going = isGoing(event.id);
-  const isPast = event.status === "past";
-  const cancelled = event.cancelled;
-  const hasPhotos = event.gallery?.length > 0;
+  const rejected = going && paymentStatus(event.id) === "rejected";
+  const hasPhotos = event.gallery.length > 0;
 
-  /*
-    RSVP is gated on sign-in. Signed out, this sends them to /login with a
-    `next` param so they land back on this event afterwards rather than on the
-    home page. Signed in, it opens the payment step — the count only moves once
-    they confirm in there.
-  */
-  const onAttend = () => {
-    if (!user) {
-      navigate(`/login?next=${encodeURIComponent(`/events/${event.id}`)}`);
-      return;
-    }
-    if (going) {
-      cancel(event.id);
-      return;
-    }
-    setPayOpen(true);
-  };
+  async function leave() {
+    setLeaving(true);
+    const result = await cancel(event.id);
+    setLeaving(false);
 
-  const attendLabel = isPast
-    ? hasPhotos
-      ? "View photos"
-      : "This meetup has ended"
-    : !user
-      ? "Sign in to RSVP"
-      : going
-        ? "You're going ✓"
-        : `Attend · ${priceLabel(event.entryFee)}`;
+    if (!result.ok) return setLeaveError(result.error);
+    setDialog(null);
+    toast("Your seat is free for someone else");
+  }
 
-  const isDead = cancelled || (isPast && !hasPhotos);
+  // The main button: what it says and what it does.
+  let action = null;
+  if (cancelled) {
+    action = null;
+  } else if (isPast) {
+    if (hasPhotos) action = { label: "See the photos", run: () => navigate(`/gallery/${event.id}`) };
+  } else if (!user) {
+    action = {
+      label: "Sign in to reserve",
+      run: () => navigate(`/login?next=${encodeURIComponent(`/events/${event.id}`)}`),
+    };
+  } else if (rejected) {
+    action = { label: "Send payment again", run: () => setDialog("attend") };
+  } else if (going) {
+    action = { label: "You're going", going: true, run: () => setDialog("leave") };
+  } else {
+    action = { label: `Reserve, ${priceLabel(event.entryFee)}`, run: () => setDialog("attend") };
+  }
 
-  // The id is the date, so the chip needs no extra field.
-  const [, m, d] = event.id.split("-").map(Number);
-  const day = d;
-  const month = MONTHS[m - 1];
+  const line = isPast
+    ? `${event.attendeeCount} came`
+    : event.attendeeCount > 0
+      ? `${event.attendeeCount} going`
+      : "Be the first to reserve";
 
   return (
     <>
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-4 sm:pb-4 md:pb-6">
-        <div className="pointer-events-auto mx-auto grid max-w-[940px] grid-cols-[42px_minmax(0,1fr)_40px] items-center gap-2 clay clay-edge rounded-panel border bg-white/95 p-2.5 backdrop-blur-md sm:flex sm:gap-3 sm:rounded-full md:gap-4 md:p-3 md:pl-4">
-          {/* Date chip — same object as on the cards, so the bar reads as a
-              continuation of the one you clicked. */}
-          <div
-            className={`flex w-[42px] shrink-0 flex-col items-center rounded-xl py-1.5 sm:w-[46px] ${
-              cancelled ? "bg-red-50 text-red-600" : "accent-tint text-accent"
-            }`}
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-5">
+        <div className="clay clay-white pointer-events-auto mx-auto flex max-w-[860px] items-center gap-2.5 rounded-[20px] p-2.5 sm:gap-4 sm:rounded-[22px] sm:p-3">
+          <DateChip date={event.id} cancelled={cancelled} className="max-sm:w-[54px]" />
+
+          <div className="hidden min-w-0 flex-1 sm:block">
+            <div className="truncate font-display text-[17px] font-black">{event.title}</div>
+            <div className="text-[14px] text-muted">{cancelled ? "This one is off" : line}</div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => toggle(event.id)}
+            aria-pressed={saved}
+            aria-label={saved ? "Remove from saved" : "Save this event"}
+            className={`btn btn-white h-12 w-12 shrink-0 p-0 ${saved ? "text-[#e03a63]" : "text-subtle"}`}
           >
-            <span className="text-[16px] font-extrabold leading-none tabular-nums">
-              {day}
-            </span>
-            <span className="mt-0.5 text-[8.5px] font-bold tracking-[0.1em] opacity-70">
-              {month}
-            </span>
-          </div>
+            <HeartIcon filled={saved} className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={share}
+            aria-label="Share this event"
+            className="btn btn-white hidden h-12 w-12 shrink-0 p-0 text-subtle min-[400px]:inline-flex"
+          >
+            {shared ? <CheckIcon className="h-5 w-5 text-accent" /> : <ShareIcon className="h-5 w-5" />}
+          </button>
+          <span role="status" className="sr-only">{shared ? "Link copied" : ""}</span>
 
-          <div className="min-w-0 sm:flex-1">
-            <div className="truncate text-[13.5px] font-extrabold leading-tight tracking-[-0.02em] text-ink sm:text-[15px]">
-              {event.title}
-            </div>
-            <div className="mt-0.5 flex items-center gap-2 sm:mt-1">
-              {event.attendeeCount > 0 && (
-                <AvatarStack
-                  className="hidden sm:flex"
-                  people={event.attendees}
-                  total={event.attendeeCount}
-                  max={3}
-                  size={20}
-                />
-              )}
-              <span className="truncate text-[11.5px] font-semibold text-subtle sm:text-[12px]">
-                {event.attendeeCount > 0
-                  ? `${event.attendeeCount} ${isPast ? "came" : "going"} · ${event.date}`
-                  : event.date}
-              </span>
-            </div>
-          </div>
-
-          <div className="col-span-3 mt-1 flex min-w-0 items-center gap-2 sm:col-auto sm:mt-0 sm:shrink-0 sm:gap-1 md:gap-2.5">
+          {action ? (
             <button
               type="button"
-              onClick={() => toggle(event.id)}
-              aria-pressed={saved}
-              aria-label={saved ? "Remove from saved" : "Save this event"}
-              className={`grid h-10 w-10 shrink-0 place-items-center rounded-full transition-[scale,color,background] duration-200 ease-smooth hover:scale-105 active:scale-95 sm:h-11 sm:w-11 ${
-                saved
-                  ? "bg-accent/10 text-accent"
-                  : "text-subtle hover:bg-line hover:text-ink"
+              onClick={action.run}
+              className={`btn min-h-[52px] flex-1 px-4 sm:flex-none sm:px-7 ${
+                action.going ? "clay-sm clay-mint text-[#0c5f3b]" : "btn-primary"
               }`}
             >
-              <HeartIcon filled={saved} className="h-5 w-5" />
+              {action.going && <CheckIcon className="h-5 w-5" />}
+              {action.label}
             </button>
-
-            <button
-              type="button"
-              onClick={share}
-              aria-label="Share this event"
-              title={shared ? "Link copied" : "Share this event"}
-              className="hidden h-11 w-11 shrink-0 place-items-center rounded-full text-subtle transition-[scale,color,background] duration-200 ease-smooth hover:scale-105 hover:bg-line hover:text-ink active:scale-95 sm:grid"
-            >
-              {shared ? (
-                <CheckIcon className="h-5 w-5 text-accent" />
-              ) : (
-                <ShareIcon className="h-5 w-5" />
-              )}
-            </button>
-
-            {isDead ? (
-              <span
-              className={`min-w-0 flex-1 rounded-full px-3 py-3 text-center text-[13px] font-bold sm:flex-none sm:px-5 sm:py-3.5 sm:text-[14px] md:px-7 md:text-[15px] ${
-                  cancelled
-                    ? "bg-red-50 text-red-600"
-                    : "border border-line-strong text-subtle"
-                }`}
-              >
-                {cancelled ? "Cancelled" : attendLabel}
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={isPast ? () => navigate(`/gallery/${event.id}`) : onAttend}
-                aria-pressed={going || undefined}
-                title={going ? "Click to give up your seat" : undefined}
-                className={`min-w-0 flex-1 rounded-full px-4 py-3 text-center text-[13px] font-bold text-white transition-[translate,background] duration-300 ease-smooth sm:flex-none sm:px-5 sm:py-3.5 sm:text-[14px] md:px-7 md:text-[15px] ${
-                  going ? "bg-accent" : "bg-ink hover:bg-accent"
-                }`}
-              >
-                {attendLabel}
-              </button>
-            )}
-          </div>
-
-          <span role="status" aria-live="polite" className="sr-only">
-            {shared ? "Link copied to clipboard" : ""}
-          </span>
+          ) : (
+            <span className="flex-1 px-3 text-center font-display text-[16px] font-extrabold text-muted sm:flex-none sm:px-6">
+              {cancelled ? "Cancelled" : "This one is over"}
+            </span>
+          )}
         </div>
       </div>
 
-      {payOpen && (
-        <AttendDialog
-          event={event}
-          user={user}
-          onConfirm={(paymentProof) => confirm(event.id, paymentProof)}
-          onClose={() => setPayOpen(false)}
-        />
+      {dialog === "attend" && <AttendDialog event={event} onClose={() => setDialog(null)} />}
+
+      {dialog === "leave" && (
+        <ConfirmDialog
+          title="Can't make it?"
+          confirmLabel="Give up my seat"
+          danger
+          busy={leaving}
+          onConfirm={leave}
+          onClose={() => setDialog(null)}
+        >
+          We'll take your name off the list so the chair goes to someone else.
+          You can reserve again any time before the meetup
+          {paymentStatus(event.id) ? ", and you won't have to pay twice" : ""}.
+          <ErrorNote className="mt-4">{leaveError}</ErrorNote>
+        </ConfirmDialog>
       )}
     </>
   );

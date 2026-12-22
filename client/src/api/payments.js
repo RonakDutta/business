@@ -8,3 +8,7 @@ export async function getPayments() {
   const data = await api.get("/payments");
   return data.payments;
 }
+
+export function setPaymentStatus(paymentId, status) {
+  return api.patch(`/payments/${paymentId}`, { status });
+}

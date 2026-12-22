@@ -21,7 +21,7 @@ const MusicContext = createContext(null);
  * on a click of the toggle, remembers the choice, and, for a returning
  * visitor who left it on, resumes on their first interaction.
  *
- * Default is OFF, deliberately. See the note in MusicToggle.jsx.
+ * On by default, and the button in the navbar turns it off for good.
  */
 export function MusicProvider({ children, src = SRC, volume = VOLUME }) {
   const audioRef = useRef(null);
@@ -84,6 +84,10 @@ export function MusicProvider({ children, src = SRC, volume = VOLUME }) {
       return;
     }
 
+    // Nothing can play before the first tap, so don't download 3 MB of audio
+    // until there has been one. The listener below handles that tap.
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+
     const audio = ensureAudio();
     const onPlaying = () => setPlaying(true);
     const onPause = () => setPlaying(false);
@@ -109,6 +113,7 @@ export function MusicProvider({ children, src = SRC, volume = VOLUME }) {
     const go = () => {
       if (attempted) return;
       attempted = true;
+      setPlaying(true);
       start();
     };
     const opts = { passive: true, once: true };

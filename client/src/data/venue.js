@@ -1,12 +1,8 @@
 /* ---------------------------------------------------------------------------
    THE VENUE
 
-   Every meetup happens here, so it lives in one place instead of being copied
-   onto each event. When the venue changes, change it here and every event
-   follows, that's the seam the admin panel will eventually write to.
-
-   If you ever run an event somewhere else, add a `location: {...}` key to that
-   event in events.js and it overrides this.
+   Only the starting point. Change the venue in the organiser console under
+   Settings and every page follows. These values show until that loads.
    --------------------------------------------------------------------------- */
 
 export const VENUE = {

@@ -1,13 +1,22 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { eventsApi } from "../api";
 import { buildEvent, sortByDateAsc, sortByDateDesc } from "../lib/events-model.js";
+import { nextSaturdayAfter } from "../lib/format.js";
+import { useSite } from "./SiteContext.jsx";
 import { dataUrlToBlob, isUploadedImage } from "../lib/image.js";
 
 const EventsContext = createContext(null);
 
 export function EventsProvider({ children }) {
-  const [events, setEvents] = useState([]);
+  const { venue } = useSite();
+  const [eventsFromServer, setEventsFromServer] = useState([]);
   const [ready, setReady] = useState(false);
+  const [loadError, setLoadError] = useState("");
+
+  const events = useMemo(
+    () => eventsFromServer.map((event) => buildEvent(event, venue)),
+    [eventsFromServer, venue],
+  );
 
   useEffect(() => {
     loadEvents().finally(() => setReady(true));
@@ -15,11 +24,12 @@ export function EventsProvider({ children }) {
 
   async function loadEvents() {
     try {
-      const eventsFromServer = await eventsApi.getEvents();
-      setEvents(eventsFromServer.map(buildEvent));
+      setEventsFromServer(await eventsApi.getEvents());
+      setLoadError("");
     } catch (error) {
+      // Keep whatever is already on screen.
       console.error("Could not load events:", error.message);
-      setEvents([]);
+      setLoadError(error.message);
     }
   }
 
@@ -70,7 +80,12 @@ export function EventsProvider({ children }) {
         cancelled: form.cancelled,
         description: form.description,
         image: isUploadedImage(form.image) ? dataUrlToBlob(form.image) : undefined,
+        removeImage: form.image ? undefined : true,
       });
+
+      for (const photoId of form.removedPhotoIds || []) {
+        await eventsApi.deletePhoto(photoId);
+      }
 
       await uploadNewPhotos(serverId, form.photos);
       await loadEvents();
@@ -115,6 +130,12 @@ export function EventsProvider({ children }) {
     .filter((event) => event.isPast && !event.cancelled)
     .sort(sortByDateDesc);
 
+  // The one the whole site points at: the first meetup that is still on.
+  const nextEvent = upcomingEvents.find((event) => !event.cancelled) || null;
+
+  // If nothing is up yet, the fortnight still tells us when the next one falls.
+  const expectedDate = nextEvent ? null : nextSaturdayAfter(pastEvents[0]?.id || "2026-07-04");
+
   const albums = pastEvents
     .filter((event) => event.gallery.length > 0)
     .map((event) => ({
@@ -136,6 +157,9 @@ export function EventsProvider({ children }) {
         allEvents: events,
         upcomingEvents,
         pastEvents,
+        nextEvent,
+        expectedDate,
+        loadError,
         albums,
         photos,
         ready,

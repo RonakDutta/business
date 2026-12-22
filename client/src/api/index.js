@@ -7,3 +7,6 @@ export * as paymentsApi from "./payments.js";
 export * as contactApi from "./contact.js";
 export * as venueApi from "./venue.js";
 export * as subscribersApi from "./subscribers.js";
+export * as commentsApi from "./comments.js";
+export * as settingsApi from "./settings.js";
+export * as adminApi from "./admin.js";

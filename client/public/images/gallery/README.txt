@@ -1,2 +1,2 @@
-Photos for each event album go in the matching folder (e1, p1, ...).
-Then uncomment the `src` line in the `album()` helper in src/data/events.js.
+The first photos of the site. New ones are added in the organiser console, under
+Meetups, and are stored on Cloudinary rather than here.

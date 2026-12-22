@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 import CoverImage from "./CoverImage.jsx";
+import { ArrowLeftIcon, ArrowRightIcon, CloseIcon } from "./icons.jsx";
 
 /**
  * Fullscreen photo viewer. Arrow keys / Esc, click backdrop to close.
@@ -47,16 +48,16 @@ export default function Lightbox({ photos, index, onClose, onPrev, onNext }) {
       aria-modal="true"
       aria-label={`Photo ${index + 1} of ${photos.length}`}
       onClick={onClose}
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/92 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-[#141b38]/90 p-3 sm:p-6"
     >
       <button
         ref={closeRef}
         type="button"
         onClick={onClose}
         aria-label="Close"
-        className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-2xl leading-none text-white transition-[scale,background] duration-200 ease-smooth hover:scale-105 hover:bg-white/20"
+        className="btn btn-white absolute right-4 top-4 z-10 h-12 w-12 p-0"
       >
-        ✕
+        <CloseIcon className="h-5 w-5" />
       </button>
 
       <button
@@ -66,9 +67,9 @@ export default function Lightbox({ photos, index, onClose, onPrev, onNext }) {
           onPrev();
         }}
         aria-label="Previous photo"
-        className="absolute left-3 flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-3xl leading-none text-white transition-[scale,background] duration-200 ease-smooth hover:scale-105 hover:bg-white/20 md:left-8"
+        className="btn btn-white absolute bottom-5 left-[calc(50%-88px)] z-10 h-13 w-13 p-0 md:bottom-auto md:left-6"
       >
-        ‹
+        <ArrowLeftIcon className="h-5 w-5" />
       </button>
 
       <button
@@ -78,28 +79,27 @@ export default function Lightbox({ photos, index, onClose, onPrev, onNext }) {
           onNext();
         }}
         aria-label="Next photo"
-        className="absolute right-3 flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-3xl leading-none text-white transition-[scale,background] duration-200 ease-smooth hover:scale-105 hover:bg-white/20 md:right-8"
+        className="btn btn-white absolute bottom-5 right-[calc(50%-88px)] z-10 h-13 w-13 p-0 md:bottom-auto md:right-6"
       >
-        ›
+        <ArrowRightIcon className="h-5 w-5" />
       </button>
 
       {/* stopPropagation so clicking the photo itself doesn't close */}
       <figure
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[82vh] w-full max-w-[1000px] flex-col items-center gap-4"
+        className="clay clay-white max-w-[1080px] rounded-[20px] p-2.5 sm:rounded-[24px] sm:p-4"
       >
-        <div className="flex aspect-[3/2] w-full items-center justify-center overflow-hidden rounded-panel bg-white/5">
-          <CoverImage
-            src={photo.src}
-            alt={photo.alt || ""}
-            label="PHOTO"
-            className="h-full w-full"
-            loading="eager"
-          />
-        </div>
-
-        <figcaption className="font-mono text-xs tracking-[0.08em] text-white/70">
-          {index + 1} / {photos.length}
+        {/* The whole photo, whatever its shape, never cropped */}
+        <CoverImage
+          key={photo.src}
+          src={photo.src}
+          alt={photo.alt || ""}
+          label="This photo didn't load"
+          loading="eager"
+          className="h-auto max-h-[68vh] min-h-[160px] w-auto min-w-[220px] max-w-full rounded-[14px] !object-contain sm:rounded-[16px]"
+        />
+        <figcaption className="pt-2.5 text-center font-display text-[15px] font-extrabold text-muted">
+          {index + 1} of {photos.length}
         </figcaption>
       </figure>
     </div>

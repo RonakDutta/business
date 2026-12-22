@@ -1,35 +1,32 @@
 import CountUp from "./CountUp.jsx";
+import { CalendarArt, ChatArt, HeartArt } from "./ClayArt.jsx";
 
-function Stat({ value, suffix, label }) {
-  return (
-    <div className="flex flex-col items-center gap-1.5 px-3 py-7 text-center sm:px-4 sm:py-9 md:py-11">
-      {/* tabular-nums keeps every digit the same width, so the number does not
-          jitter while it counts up. */}
-      <div className="text-[26px] font-extrabold tabular-nums leading-none tracking-[-0.03em] text-accent sm:text-[36px] md:text-[44px]">
-        <CountUp
-          from={0}
-          to={value}
-          duration={1.2}
-          separator=","
-        />
-        {suffix}
-      </div>
-
-      <div className="text-[9.5px] font-bold uppercase tracking-[0.08em] text-subtle sm:text-[11px] sm:tracking-[0.1em] md:text-xs">
-        {label}
-      </div>
-    </div>
-  );
-}
+const LOOK = {
+  editions: { tone: "clay-sky", Art: CalendarArt },
+  members: { tone: "clay-rose", Art: HeartArt },
+  connections: { tone: "clay-butter", Art: ChatArt },
+};
 
 export default function Stats({ items }) {
   return (
-    <div className="reveal clay mt-14 overflow-hidden rounded-panel bg-white sm:mt-16">
-      <div className="grid grid-cols-3 divide-x divide-line">
-        {items.map((item) => (
-          <Stat key={item.id} {...item} />
-        ))}
-      </div>
+    <div className="mt-14 grid gap-5 sm:grid-cols-3 md:mt-20">
+      {items.map(({ id, value, suffix, label }) => {
+        const { tone, Art } = LOOK[id] || LOOK.editions;
+        return (
+          <div key={id} data-stagger className="reveal">
+            <div className={`clay flex items-center justify-between gap-3 rounded-card px-6 py-6 sm:flex-col-reverse sm:items-start sm:py-7 lg:flex-row lg:items-center ${tone}`}>
+              <div>
+                <div className="font-display text-[38px] font-black tabular-nums leading-none tracking-[-0.03em] lg:text-[44px]">
+                  <CountUp to={value} duration={1.2} separator="," />
+                  {suffix}
+                </div>
+                <div className="mt-2 text-[15.5px] font-semibold text-muted">{label}</div>
+              </div>
+              <Art className="w-[60px] shrink-0 lg:w-[68px]" />
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
