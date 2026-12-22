@@ -1,18 +1,11 @@
-import { lazy, Suspense, useEffect, useState } from "react";
-
-// three.js is most of the site's JavaScript, so it only downloads on screens
-// that will actually show the road.
-const Hyperspeed = lazy(() => import("./Hyperspeed.jsx"));
+import { useEffect, useRef, useState } from "react";
 
 const OPTIONS = {
-  distortion: "turbulentDistortion",
   length: 400,
   roadWidth: 10,
   islandWidth: 2,
   lanesPerRoad: 3,
   fov: 90,
-  fovSpeedUp: 150,
-  speedUp: 2,
   carLightsFade: 0.4,
   totalSideLightSticks: 20,
   lightPairsPerRoadWay: 40,
@@ -42,28 +35,108 @@ const OPTIONS = {
 };
 
 function canShowRoad() {
-  if (!window.matchMedia("(min-width: 1024px)").matches) return false;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
-  try {
-    return Boolean(document.createElement("canvas").getContext("webgl2"));
-  } catch {
-    return false;
-  }
+  return (
+    window.matchMedia("(min-width: 1024px)").matches &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
+    "transferControlToOffscreen" in HTMLCanvasElement.prototype
+  );
+}
+
+/** Calls back once the page has loaded and gone quiet. Returns a cancel. */
+function whenSettled(callback) {
+  let idle;
+  const wait = () => {
+    idle = window.requestIdleCallback
+      ? requestIdleCallback(callback, { timeout: 2000 })
+      : setTimeout(callback, 200);
+  };
+  if (document.readyState === "complete") wait();
+  else window.addEventListener("load", wait, { once: true });
+
+  return () => {
+    window.removeEventListener("load", wait);
+    if (window.cancelIdleCallback) cancelIdleCallback(idle);
+    else clearTimeout(idle);
+  };
+}
+
+/** Starts the road in a worker, so drawing it can't hold up the page. */
+function startRoad(container, onReady) {
+  const canvas = document.createElement("canvas");
+  canvas.className = "h-full w-full";
+  container.append(canvas);
+  const offscreen = canvas.transferControlToOffscreen();
+
+  const worker = new Worker(new URL("./heroRoad.worker.js", import.meta.url), {
+    type: "module",
+  });
+  worker.onmessage = onReady;
+  worker.postMessage(
+    {
+      type: "start",
+      canvas: offscreen,
+      width: container.offsetWidth,
+      height: container.offsetHeight,
+      options: OPTIONS,
+    },
+    [offscreen],
+  );
+
+  const resizing = new ResizeObserver(() => {
+    const { offsetWidth: width, offsetHeight: height } = container;
+    if (width && height) worker.postMessage({ type: "resize", width, height });
+  });
+  resizing.observe(container);
+
+  const watching = new IntersectionObserver(
+    ([entry]) => worker.postMessage({ type: "paused", value: !entry.isIntersecting }),
+    { threshold: 0.05 },
+  );
+  watching.observe(container);
+
+  let scrollTimer;
+  const onScroll = () => {
+    if (!scrollTimer) worker.postMessage({ type: "scrolling", value: true });
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(() => {
+      scrollTimer = null;
+      worker.postMessage({ type: "scrolling", value: false });
+    }, 200);
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+
+  return () => {
+    resizing.disconnect();
+    watching.disconnect();
+    window.removeEventListener("scroll", onScroll);
+    clearTimeout(scrollTimer);
+    worker.terminate();
+    canvas.remove();
+  };
 }
 
 /**
  * The moving road behind the hero. Desktop only, and never required.
  *
- * three.js takes a moment to arrive, so a still of the road's first frame holds
- * the space and the live one fades in over it. If OPTIONS or the seed in
- * Hyperspeed.jsx change, hero-road.webp needs to be captured again.
+ * A still of the road's first frame shows with the headline. Once the page has
+ * settled the live road starts behind it and fades in. If it can't run, the
+ * still just stays. If OPTIONS or the seed in heroRoad.worker.js change,
+ * hero-road.webp needs to be captured again.
  */
 export default function HeroRoad() {
-  const [show, setShow] = useState(false);
+  const live = useRef(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (canShowRoad()) setShow(true);
+    if (!canShowRoad()) return;
+    let stop;
+    const cancel = whenSettled(() => {
+      stop = startRoad(live.current, () => setReady(true));
+    });
+    return () => {
+      cancel();
+      stop?.();
+    };
   }, []);
 
   return (
@@ -84,16 +157,11 @@ export default function HeroRoad() {
           className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${ready ? "opacity-0" : ""}`}
         />
       </picture>
-      {show && (
-        <div
-          data-road-live
-          className={`absolute inset-0 transition-opacity duration-700 ${ready ? "" : "opacity-0"}`}
-        >
-          <Suspense fallback={null}>
-            <Hyperspeed effectOptions={OPTIONS} onReady={() => setReady(true)} />
-          </Suspense>
-        </div>
-      )}
+      <div
+        ref={live}
+        data-road-live
+        className={`absolute inset-0 transition-opacity duration-700 ${ready ? "" : "opacity-0"}`}
+      />
     </div>
   );
 }
