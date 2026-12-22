@@ -1,4 +1,4 @@
-import { BloomEffect, EffectComposer, EffectPass, RenderPass, SMAAEffect } from 'postprocessing';
+import { BloomEffect, EffectComposer, EffectPass, RenderPass } from 'postprocessing';
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 
@@ -40,7 +40,7 @@ const DEFAULT_EFFECT_OPTIONS = {
   }
 };
 
-const Hyperspeed = ({ effectOptions = DEFAULT_EFFECT_OPTIONS }) => {
+const Hyperspeed = ({ effectOptions = DEFAULT_EFFECT_OPTIONS, onReady }) => {
   const hyperspeed = useRef(null);
   const appRef = useRef(null);
 
@@ -358,7 +358,6 @@ const Hyperspeed = ({ effectOptions = DEFAULT_EFFECT_OPTIONS }) => {
           fogFar: { value: fog.far }
         };
         this.clock = new THREE.Clock();
-        this.assets = {};
         this.disposed = false;
         this.isPaused = false;
         // Own clock: advances only while the road is actually moving, so a
@@ -437,34 +436,7 @@ const Hyperspeed = ({ effectOptions = DEFAULT_EFFECT_OPTIONS }) => {
         this.composer.addPass(this.bloomPass);
       }
 
-      loadAssets() {
-        const assets = this.assets;
-        return new Promise(resolve => {
-          const manager = new THREE.LoadingManager(resolve);
-
-          const searchImage = new Image();
-          const areaImage = new Image();
-          assets.smaa = {};
-          searchImage.addEventListener('load', function () {
-            assets.smaa.search = this;
-            manager.itemEnd('smaa-search');
-          });
-
-          areaImage.addEventListener('load', function () {
-            assets.smaa.area = this;
-            manager.itemEnd('smaa-area');
-          });
-          manager.itemStart('smaa-search');
-          manager.itemStart('smaa-area');
-
-          searchImage.src = SMAAEffect.searchImageDataURL;
-          areaImage.src = SMAAEffect.areaImageDataURL;
-        });
-      }
-
       init() {
-        // The page may have been left while the images were loading.
-        if (this.disposed) return;
         this.initPasses();
         const options = this.options;
         this.road.init();
@@ -485,6 +457,11 @@ const Hyperspeed = ({ effectOptions = DEFAULT_EFFECT_OPTIONS }) => {
         this.container.addEventListener('touchcancel', this.onTouchEnd, { passive: true });
         this.container.addEventListener('contextmenu', this.onContextMenu);
 
+        // Aim the camera before the first draw, so frame one matches the still.
+        this.update(0);
+        // The first draw comes out on solid black and stalls on compiling the
+        // shaders, so it is spent here, before onReady lets anyone see it.
+        this.render(0);
         this.tick();
       }
 
@@ -658,6 +635,10 @@ const Hyperspeed = ({ effectOptions = DEFAULT_EFFECT_OPTIONS }) => {
           this.pending = 0;
           this.render(delta);
           this.update(delta);
+          if (!this.ready) {
+            this.ready = true;
+            this.options.onReady?.();
+          }
         }
 
         requestAnimationFrame(this.tick);
@@ -690,13 +671,23 @@ const Hyperspeed = ({ effectOptions = DEFAULT_EFFECT_OPTIONS }) => {
       }
     `;
 
+    // Seeded, so the lights start in the same places on every visit. The still
+    // shown while this loads (hero-road.webp) is a picture of that first frame.
+    let seed = 4;
+    const seededRandom = () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+
     const random = base => {
-      if (Array.isArray(base)) return Math.random() * (base[1] - base[0]) + base[0];
-      return Math.random() * base;
+      if (Array.isArray(base)) return seededRandom() * (base[1] - base[0]) + base[0];
+      return seededRandom() * base;
     };
 
     const pickRandom = arr => {
-      if (Array.isArray(arr)) return arr[Math.floor(Math.random() * arr.length)];
+      if (Array.isArray(arr)) return arr[Math.floor(seededRandom() * arr.length)];
       return arr;
     };
 
@@ -896,7 +887,7 @@ const Hyperspeed = ({ effectOptions = DEFAULT_EFFECT_OPTIONS }) => {
         for (let i = 0; i < totalSticks; i++) {
           let width = random(options.lightStickWidth);
           let height = random(options.lightStickHeight);
-          aOffset.push((i - 1) * stickoffset * 2 + stickoffset * Math.random());
+          aOffset.push((i - 1) * stickoffset * 2 + stickoffset * seededRandom());
 
           let color = pickRandom(colors);
           aColor.push(color.r);
@@ -1152,13 +1143,14 @@ const Hyperspeed = ({ effectOptions = DEFAULT_EFFECT_OPTIONS }) => {
     const options = {
       ...DEFAULT_EFFECT_OPTIONS,
       ...effectOptions,
+      onReady,
       colors: { ...DEFAULT_EFFECT_OPTIONS.colors, ...effectOptions?.colors }
     };
     options.distortion = distortions[options.distortion] || distortions.turbulentDistortion;
 
     const myApp = new App(container, options);
     appRef.current = myApp;
-    myApp.loadAssets().then(myApp.init);
+    myApp.init();
 
     const observer = new IntersectionObserver(
       ([entry]) => {

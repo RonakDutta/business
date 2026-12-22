@@ -51,26 +51,49 @@ function canShowRoad() {
   }
 }
 
-/** The moving road behind the hero. Desktop only, and never required. */
+/**
+ * The moving road behind the hero. Desktop only, and never required.
+ *
+ * three.js takes a moment to arrive, so a still of the road's first frame holds
+ * the space and the live one fades in over it. If OPTIONS or the seed in
+ * Hyperspeed.jsx change, hero-road.webp needs to be captured again.
+ */
 export default function HeroRoad() {
   const [show, setShow] = useState(false);
+  const [ready, setReady] = useState(false);
 
-  // After the first paint, so the headline never waits for it.
   useEffect(() => {
-    if (!canShowRoad()) return;
-    const timer = setTimeout(() => setShow(true), 400);
-    return () => clearTimeout(timer);
+    if (canShowRoad()) setShow(true);
   }, []);
 
-  if (!show) return null;
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 -z-10 opacity-80 [mask-composite:intersect] [mask-image:linear-gradient(#000_65%,transparent),linear-gradient(90deg,rgb(0_0_0/0.3)_30%,#000_52%)]"
+      className="pointer-events-none absolute inset-0 -z-10 hidden opacity-80 [mask-composite:intersect] [mask-image:linear-gradient(#000_65%,transparent),linear-gradient(90deg,rgb(0_0_0/0.3)_30%,#000_52%)] lg:block motion-reduce:hidden"
     >
-      <Suspense fallback={null}>
-        <Hyperspeed effectOptions={OPTIONS} />
-      </Suspense>
+      {/* A <source> rather than a plain src, so phones never download it. */}
+      <picture>
+        <source
+          media="(min-width: 1024px) and (prefers-reduced-motion: no-preference)"
+          srcSet="/images/hero-road.webp"
+        />
+        <img
+          data-road-still
+          alt=""
+          fetchPriority="high"
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${ready ? "opacity-0" : ""}`}
+        />
+      </picture>
+      {show && (
+        <div
+          data-road-live
+          className={`absolute inset-0 transition-opacity duration-700 ${ready ? "" : "opacity-0"}`}
+        >
+          <Suspense fallback={null}>
+            <Hyperspeed effectOptions={OPTIONS} onReady={() => setReady(true)} />
+          </Suspense>
+        </div>
+      )}
     </div>
   );
 }
