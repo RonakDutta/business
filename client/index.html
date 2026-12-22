@@ -16,21 +16,6 @@
       content="Founders, freelancers and marketers meeting every second Saturday in New Delhi."
     />
     <meta property="og:image" content="/images/events/cover-1.jpg" />
-    <script>
-      // The hero's background, fetched alongside the app instead of after it.
-      // Home page on desktop only, the one place HeroRoad.jsx shows it.
-      if (
-        location.pathname === "/" &&
-        matchMedia("(min-width: 1024px) and (prefers-reduced-motion: no-preference)").matches
-      ) {
-        const road = document.createElement("link");
-        road.rel = "preload";
-        road.as = "image";
-        road.fetchPriority = "high";
-        road.href = "/images/hero-road.webp";
-        document.head.append(road);
-      }
-    </script>
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>

@@ -2,7 +2,6 @@ import { useReducedMotion } from "motion/react";
 import { Link } from "react-router-dom";
 import AvatarStack from "./AvatarStack.jsx";
 import { BulbArt, CalendarArt, TicketArt } from "./ClayArt.jsx";
-import HeroRoad from "./HeroRoad.jsx";
 import TextType from "./TextType.jsx";
 import { ArrowRightIcon } from "./icons.jsx";
 import { useEvents } from "../context/EventsContext.jsx";
@@ -46,9 +45,10 @@ function Illustration({ date, event }) {
         <img
           src="/images/illustration/what-is-business-4.webp"
           alt="A person at a laptop explaining an idea"
-          width="1000"
-          height="1000"
+          width="1200"
+          height="663"
           fetchPriority="high"
+          decoding="sync"
           className="block h-auto w-full rounded-[22px] sm:rounded-[24px]"
         />
       </div>
@@ -77,7 +77,6 @@ export default function Hero() {
       className="relative isolate -mt-24 px-5 pb-20 pt-36 sm:px-6 md:px-10 md:pb-28 md:pt-44"
     >
       <div aria-hidden="true" className="hero-glow absolute inset-0 -z-20" />
-      <HeroRoad />
 
       <div className="mx-auto grid max-w-shell items-center gap-20 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
         <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
