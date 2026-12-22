@@ -2,12 +2,12 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 
 const CORNER_MAP = {
   Sharp: { card: "8px", panel: "12px", btn: "10px" },
-  Soft: { card: "24px", panel: "30px", btn: "999px" },
-  Rounded: { card: "30px", panel: "36px", btn: "999px" },
+  Soft: { card: "20px", panel: "26px", btn: "999px" },
+  Rounded: { card: "30px", panel: "42px", btn: "999px" },
 };
 
 const DEFAULTS = {
-  accent: "#2563eb",
+  accent: "#2f63f0",
   corners: "Soft", // Sharp | Soft | Rounded
   motion: "Lively", // Calm | Lively
   meetupUrl: "https://www.meetup.com/business4-0",

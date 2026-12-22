@@ -1,57 +1,45 @@
-import { useEffect, useState } from "react";
-
-// Comments are kept in this browser only for now. The database table exists
-// but there are no routes yet, so nothing is sent to the server.
-
-const STORAGE_KEY = "b4:comments";
+import { useCallback, useEffect, useState } from "react";
+import { commentsApi } from "../api";
 
 export const MAX_COMMENT_LENGTH = 600;
 
-function readAllComments() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
-  } catch {
-    return {};
-  }
-}
-
+// The comments under a past meetup. `eventId` is the database id.
 export function useComments(eventId) {
   const [comments, setComments] = useState([]);
+  const [ready, setReady] = useState(false);
 
-  useEffect(() => {
-    setComments(readAllComments()[eventId] || []);
+  const load = useCallback(async () => {
+    try {
+      setComments(await commentsApi.getComments(eventId));
+    } catch (error) {
+      console.error("Could not load comments:", error.message);
+    }
+    setReady(true);
   }, [eventId]);
 
-  function save(nextComments) {
-    setComments(nextComments);
-    const allComments = readAllComments();
-    allComments[eventId] = nextComments;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(allComments));
-  }
+  useEffect(() => {
+    load();
+  }, [load]);
 
-  function add(text, user) {
-    const body = text.trim();
-    if (!user) return { ok: false, error: "Sign in to leave a comment." };
-    if (!body) return { ok: false, error: "Write something first." };
-    if (body.length > MAX_COMMENT_LENGTH) {
-      return { ok: false, error: `Keep it under ${MAX_COMMENT_LENGTH} characters.` };
+  async function add(text) {
+    try {
+      await commentsApi.addComment(eventId, text.trim());
+      await load();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error.message };
     }
-
-    const comment = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      eventId,
-      author: { id: user.id, name: user.name, email: user.email },
-      body,
-      createdAt: new Date().toISOString(),
-    };
-
-    save([comment, ...comments]);
-    return { ok: true };
   }
 
-  function remove(commentId) {
-    save(comments.filter((comment) => comment.id !== commentId));
+  async function remove(commentId) {
+    try {
+      await commentsApi.deleteComment(commentId);
+      await load();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error.message };
+    }
   }
 
-  return { comments, add, remove };
+  return { comments, ready, add, remove };
 }

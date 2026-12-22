@@ -1,44 +1,29 @@
-import logoImg from "/images/logo/logo.jpeg";
-
-export default function Wordmark({
-  tone = "dark",
-  size = "md",
-  className = "",
-}) {
-  const small = size === "sm";
-
-  const light = tone === "light";
-
+/** The logo and name. `light` is for the blue slab in the footer. */
+export default function Wordmark({ light = false, small = false }) {
   return (
-    <span className={`flex items-center gap-2.5 ${className}`}>
-      {/* The logo sits in a moulded ring rather than being cut straight out of
-          the bar, it is the one place the brand touches every page. */}
+    <span className="flex items-center gap-2.5">
       <span
-        aria-hidden="true"
-        className={`grid shrink-0 place-items-center rounded-full p-[3px] ${
-          light
-            ? "clay-dark bg-white/10"
-            : "clay bg-white ring-2 ring-accent/15 ring-offset-0"
-        } ${small ? "h-8 w-8" : "h-9 w-9"}`}
+        className={`clay-sm clay-white grid shrink-0 place-items-center rounded-full p-[3px] ${
+          small ? "h-9 w-9" : "h-11 w-11"
+        }`}
       >
         <img
-          src={logoImg}
-          alt="Logo"
+          src="/images/logo/logo.jpeg"
+          alt=""
           className="h-full w-full rounded-full object-cover"
         />
       </span>
 
       <span
-        className={`inline-flex items-center gap-1.5 font-extrabold leading-none tracking-[-0.035em] ${
-          small ? "text-[15px]" : "text-[17.5px]"
+        className={`flex items-center gap-1.5 font-display font-black leading-none tracking-[-0.03em] ${
+          small ? "text-[17px]" : "text-[20px]"
         } ${light ? "text-white" : "text-ink"}`}
       >
         Business
-        {/* 4.0 as a little clay tag in the brand blue: lit along the top,
-            shaded underneath, tipped slightly like a sticker. */}
+        {/* 4.0 sits on its own little tag. */}
         <span
-          className={`inline-block -rotate-[4deg] rounded-[9px] bg-[linear-gradient(160deg,color-mix(in_srgb,var(--b4-accent)_70%,white),var(--b4-accent)_60%)] px-[0.4em] py-[0.28em] text-[0.8em] tracking-[-0.02em] text-white shadow-[inset_0_1.5px_1px_rgba(255,255,255,.55),inset_0_-2px_3px_rgba(30,58,138,.35),0_4px_10px_-4px_var(--b4-accent)] ${
-            light ? "ring-1 ring-white/15" : ""
+          className={`rounded-[8px] px-[0.45em] py-[0.32em] text-[0.8em] ${
+            light ? "clay-sm bg-white text-accent" : "btn-primary"
           }`}
         >
           4.0

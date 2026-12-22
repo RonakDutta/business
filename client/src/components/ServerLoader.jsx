@@ -1,65 +1,27 @@
-export function ServerLoader({
-  message = "Fetching content...",
-  hint = "Please wait a moment while we load the latest information..."
-}) {
+import Spinner from "./Spinner.jsx";
+
+/** Stands in for a block of content while it loads. */
+export function ServerLoader({ message = "Loading", className = "" }) {
   return (
-    <div className="clay relative overflow-hidden rounded-panel bg-white p-8 sm:p-10 text-center">
-      {/* Background ambient pulse glow */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-tr from-accent/5 via-transparent to-accent/5 animate-pulse" />
-
-      <div className="mx-auto flex flex-col items-center justify-center">
-        {/* Animated spinner ring */}
-        <div className="relative mb-5 grid h-14 w-14 place-items-center rounded-full bg-accent/10 text-accent">
-          <span className="absolute inset-0 animate-ping rounded-full bg-accent/20" />
-          <svg
-            className="h-7 w-7 animate-spin text-accent"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-          >
-            <circle
-              className="opacity-25"
-              cx="12"
-              cy="12"
-              r="10"
-              stroke="currentColor"
-              strokeWidth="4"
-            />
-            <path
-              className="opacity-75"
-              fill="currentColor"
-              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-            />
-          </svg>
-        </div>
-
-        <h3 className="text-[17px] font-extrabold tracking-[-0.02em] text-ink sm:text-[18px]">
-          {message}
-        </h3>
-
-        <p className="mt-2 max-w-[340px] text-[13px] leading-relaxed text-muted">
-          {hint}
-        </p>
-
-        {/* Shimmer skeleton lines */}
-        <div className="mt-6 flex w-full max-w-[260px] flex-col gap-2.5">
-          <div className="h-3 w-full animate-pulse rounded-full bg-slate-200/80" />
-          <div className="h-3 w-3/4 mx-auto animate-pulse rounded-full bg-slate-200/60" />
-        </div>
-      </div>
+    <div
+      className={`clay clay-white flex flex-col items-center justify-center gap-4 rounded-panel px-6 py-16 text-center ${className}`}
+    >
+      <Spinner className="h-9 w-9 text-accent [border-width:4px]" />
+      <p className="font-display text-[17px] font-extrabold text-muted">{message}</p>
     </div>
   );
 }
 
+const Bone = ({ className }) => <div className={`rounded-full bg-[#dbe4fa] ${className}`} />;
+
 export function EventCardSkeleton() {
   return (
-    <div className="clay relative flex flex-col overflow-hidden rounded-[18px] bg-white p-3 animate-pulse">
-      <div className="h-[168px] w-full rounded-[14px] bg-slate-200/80" />
+    <div aria-hidden="true" className="clay clay-white animate-pulse rounded-card p-3">
+      <Bone className="h-[190px] rounded-[14px]" />
       <div className="flex flex-col gap-3 p-4">
-        <div className="h-4 w-1/3 rounded-full bg-slate-200/80" />
-        <div className="h-5 w-3/4 rounded-full bg-slate-200/80" />
-        <div className="h-3 w-1/2 rounded-full bg-slate-200/60" />
-        <div className="mt-2 h-10 w-full rounded-btn bg-slate-200/80" />
+        <Bone className="h-5 w-3/4" />
+        <Bone className="h-4 w-1/2" />
+        <Bone className="mt-3 h-12 w-full" />
       </div>
     </div>
   );
@@ -67,11 +29,11 @@ export function EventCardSkeleton() {
 
 export function AlbumCardSkeleton() {
   return (
-    <div className="clay relative flex flex-col overflow-hidden rounded-[18px] bg-white p-3 animate-pulse">
-      <div className="h-[220px] w-full rounded-[14px] bg-slate-200/80" />
-      <div className="flex flex-col gap-2.5 p-4">
-        <div className="h-4 w-1/4 rounded-full bg-slate-200/80" />
-        <div className="h-5 w-2/3 rounded-full bg-slate-200/80" />
+    <div aria-hidden="true" className="clay clay-white animate-pulse rounded-card p-3">
+      <Bone className="h-[230px] rounded-[14px]" />
+      <div className="flex flex-col gap-3 p-4">
+        <Bone className="h-5 w-2/3" />
+        <Bone className="h-4 w-1/3" />
       </div>
     </div>
   );

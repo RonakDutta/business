@@ -1,22 +1,5 @@
-/* ---------------------------------------------------------------------------
-   ENTRY FEE PAYMENT
-
-   The QR on the Attend dialog is generated from these values at render time ,
-   it isn't a picture file, so changing the VPA here changes every code on the
-   site immediately. Nothing to re-export, nothing to re-upload.
-
-   `vpa` is the UPI id money actually lands in. Put the real one here before
-   this goes live.
-   --------------------------------------------------------------------------- */
-
-export const PAYMENT = {
-  vpa: "business4.community@upi",
-  name: "Business 4.0 Community",
-
-  /* Shown under the code so people can check they're paying the right handle
-     before they hit send. */
-  displayName: "Business 4.0 Community",
-};
+/* The UPI ID people pay to is set in the organiser console, under Settings.
+   Until there is one, the site takes RSVPs and asks people to pay at the door. */
 
 /**
  * A per-attempt reference the organisers can match against their bank

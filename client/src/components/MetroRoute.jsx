@@ -1,52 +1,30 @@
 import { MetroIcon, WalkIcon, ExitIcon } from "./icons.jsx";
 
 /**
- * The route from the metro, as a route.
- *
- * Three steps down a connected spine rather than a row in a table, the exit
- * gate is the bit people get wrong, and a table of station names buries it.
- * Reads the `metro` object off a location; renders nothing without one.
+ * The way from the metro, as three steps. The exit gate is the bit people get
+ * wrong, so it is a step of its own.
  */
 export default function MetroRoute({ metro, className = "" }) {
   if (!metro?.station) return null;
 
   const steps = [
-    {
-      icon: MetroIcon,
-      label: `${metro.station} metro`,
-      note: "The nearest metro station for the venue",
-    },
-    {
-      icon: ExitIcon,
-      label: `Exit ${metro.exit}`,
-      note: "Leave the station here",
-    },
-    {
-      icon: WalkIcon,
-      label: metro.walk,
-      note: `To ${metro.walkTo}`,
-    },
-  ];
+    { icon: MetroIcon, label: `${metro.station} metro`, tone: "clay-sky" },
+    { icon: ExitIcon, label: `Take exit ${metro.exit}`, tone: "clay-butter" },
+    { icon: WalkIcon, label: `${metro.walk} to ${metro.walkTo}`, tone: "clay-mint" },
+  ].filter((step) => !step.label.includes("undefined"));
 
   return (
     <ol className={`relative flex flex-col gap-5 ${className}`}>
-      {/* The spine. Insets so it runs between the icon centres, not past them. */}
       <span
         aria-hidden="true"
-        className="absolute left-[17px] top-6 bottom-6 w-px bg-line-strong"
+        className="absolute bottom-6 left-[22px] top-6 w-1 rounded-full bg-[#d3defa]"
       />
-
-      {steps.map((s) => (
-        <li key={s.label} className="relative flex items-center gap-3.5">
-          <span className="grid h-[35px] w-[35px] shrink-0 place-items-center clay-blue rounded-full text-accent">
-            <s.icon className="h-[17px] w-[17px]" />
+      {steps.map((step) => (
+        <li key={step.label} className="relative flex items-center gap-4">
+          <span className={`clay-sm grid h-12 w-12 shrink-0 place-items-center rounded-[12px] ${step.tone}`}>
+            <step.icon className="h-[22px] w-[22px]" />
           </span>
-          <div className="min-w-0">
-            <div className="text-[14px] font-bold leading-tight text-ink">
-              {s.label}
-            </div>
-            <div className="mt-0.5 text-[12px] text-subtle">{s.note}</div>
-          </div>
+          <span className="font-display text-[17px] font-extrabold leading-snug">{step.label}</span>
         </li>
       ))}
     </ol>

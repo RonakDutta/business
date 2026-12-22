@@ -46,19 +46,7 @@ export async function readImageFile(file, sizeName = "gallery") {
   context.drawImage(picture, 0, 0, width, height);
 
   const dataUrl = canvas.toDataURL("image/jpeg", size.quality);
-  return { dataUrl, bytes: getDataUrlSize(dataUrl), width, height };
-}
-
-// Base64 uses 4 characters for every 3 bytes.
-export function getDataUrlSize(dataUrl) {
-  if (!isUploadedImage(dataUrl)) return 0;
-  const base64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
-  return Math.round(base64.length * 0.75);
-}
-
-export function formatBytes(bytes) {
-  if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return dataUrl;
 }
 
 // An image just picked in the browser, not yet uploaded.

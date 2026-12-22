@@ -1,4 +1,4 @@
-import { useInView, useMotionValue, useSpring } from 'motion/react';
+import { useInView, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
 import { useCallback, useEffect, useRef } from 'react';
 
 export default function CountUp({
@@ -14,6 +14,7 @@ export default function CountUp({
   onEnd
 }) {
   const ref = useRef(null);
+  const still = useReducedMotion();
   const motionValue = useMotionValue(direction === 'down' ? to : from);
 
   const damping = 20 + 40 * (1 / duration);
@@ -58,12 +59,14 @@ export default function CountUp({
 
   useEffect(() => {
     if (ref.current) {
-      ref.current.textContent = formatValue(direction === 'down' ? to : from);
+      const start = direction === 'down' ? to : from;
+      const end = direction === 'down' ? from : to;
+      ref.current.textContent = formatValue(still ? end : start);
     }
-  }, [from, to, direction, formatValue]);
+  }, [from, to, direction, formatValue, still]);
 
   useEffect(() => {
-    if (isInView && startWhen) {
+    if (isInView && startWhen && !still) {
       if (typeof onStart === 'function') onStart();
 
       const timeoutId = setTimeout(() => {
@@ -79,7 +82,7 @@ export default function CountUp({
         clearTimeout(durationTimeoutId);
       };
     }
-  }, [isInView, startWhen, motionValue, direction, from, to, delay, onStart, onEnd, duration]);
+  }, [isInView, startWhen, motionValue, direction, from, to, delay, onStart, onEnd, duration, still]);
 
   useEffect(() => {
     const unsubscribe = springValue.on('change', latest => {

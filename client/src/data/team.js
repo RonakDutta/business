@@ -1,14 +1,10 @@
 /* ---------------------------------------------------------------------------
    ORGANISING TEAM
 
-   Portraits go in:  public/images/team/
-   Reference as:     "/images/team/vishal.jpg"   (leading slash, no "public")
+   This is only the starting list. Add people in the organiser console under
+   Team, with their photos, and that list replaces this one.
 
-   Leave `image` out (or point it at a missing file) and a placeholder tile
-   shows instead, so you can add photos one at a time.
-
-   `role` is a plain string, edit these to whatever the four of you actually
-   call yourselves. `linkedin` is optional; drop the key to hide the link.
+   `role` is a plain string. `image` and `linkedin` are optional.
    --------------------------------------------------------------------------- */
 
 export const team = [
@@ -16,25 +12,21 @@ export const team = [
     id: "vishal",
     name: "Vishal Singhal",
     role: "Organiser",
-    image: "/images/team/vishal.jpg",
     // linkedin: "https://linkedin.com/in/...",
   },
   {
     id: "mahesh",
     name: "Mahesh",
     role: "Organiser",
-    image: "/images/team/mahesh.jpg",
   },
   {
     id: "sumit",
     name: "Sumit",
     role: "Organiser",
-    image: "/images/team/sumit.jpg",
   },
   {
     id: "navin",
     name: "Navin",
     role: "Organiser",
-    image: "/images/team/navin.jpg",
   },
 ];

@@ -1,60 +1,42 @@
 import AlbumCard from "../components/AlbumCard.jsx";
-import { useReveal } from "../hooks/useReveal.js";
+import { CameraArt } from "../components/ClayArt.jsx";
+import { AlbumCardSkeleton } from "../components/ServerLoader.jsx";
+import { EmptyState, PageHeader } from "../components/ui.jsx";
 import { useEvents } from "../context/EventsContext.jsx";
-import BackLink from "../components/BackLink.jsx";
-import { Orb, Scatter, ClayBall } from "../components/Decor.jsx";
-import { ImageIcon } from "../components/icons.jsx";
-import { ServerLoader, AlbumCardSkeleton } from "../components/ServerLoader.jsx";
+import { usePageTitle } from "../hooks/usePageTitle.js";
 
 export default function GalleryPage() {
   const { albums, ready } = useEvents();
-
-  useReveal([albums.length]);
-
-  const totalPhotos = albums.reduce((n, a) => n + a.count, 0);
+  const totalPhotos = albums.reduce((total, album) => total + album.count, 0);
+  usePageTitle("Gallery");
 
   return (
-    <section className="relative isolate mx-auto max-w-shell px-6 pb-24 pt-16 md:px-10">
-      <Orb className="pointer-events-none absolute -left-20 -top-8 -z-10 h-56 w-56 text-accent blur-2xl sm:h-64 sm:w-64" />
-      <ClayBall soft className="absolute right-[28%] top-14 -z-10 h-10 w-10 sm:h-14 sm:w-14" />
-      <Scatter className="pointer-events-none absolute -right-4 top-4 -z-10 h-36 w-36 text-accent opacity-70 sm:h-52 sm:w-52 md:right-2" />
+    <section className="mx-auto max-w-shell px-4 pb-10 pt-6 sm:px-6 md:px-10 md:pt-10">
+      <PageHeader title="Gallery" art={CameraArt}>
+        {totalPhotos > 0
+          ? `${totalPhotos} photos from ${albums.length} meetups. Pick a Saturday to see the full set.`
+          : "Photos from the room, one album per Saturday."}
+      </PageHeader>
 
-      <h1
-        data-delay="0.06"
-        className="reveal mb-3 mt-2.5 text-[36px] font-extrabold tracking-[-0.03em] md:text-[52px]"
-      >
-        <span className="relative whitespace-nowrap">
-          Gallery
-          <span
-            aria-hidden
-            className="absolute inset-x-0 -bottom-1 h-[0.5em] -z-10 rounded-full accent-tint"
-          />
-        </span>
-      </h1>
-      <p
-        data-delay="0.12"
-        className="reveal mb-10 max-w-[520px] text-[17px] leading-[1.65] text-muted"
-      >
-        {totalPhotos} photos across {albums.length} meetups. Pick an event to
-        see the full set.
-      </p>
-
-      {!ready ? (
-        <div className="flex flex-col gap-6">
-          <ServerLoader message="Loading photo archive..." hint="Fetching event galleries..." />
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-10">
+        {!ready ? (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             <AlbumCardSkeleton />
             <AlbumCardSkeleton />
             <AlbumCardSkeleton />
           </div>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {albums.map((album) => (
-            <AlbumCard key={album.id} album={album} />
-          ))}
-        </div>
-      )}
+        ) : albums.length > 0 ? (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {albums.map((album) => (
+              <AlbumCard key={album.id} album={album} />
+            ))}
+          </div>
+        ) : (
+          <EmptyState art={CameraArt} title="No photos yet">
+            Pictures from the meetups will show up here.
+          </EmptyState>
+        )}
+      </div>
     </section>
   );
 }

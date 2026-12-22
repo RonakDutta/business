@@ -63,64 +63,84 @@ export const eventUrl = (event) =>
    11:00 AM - 1:00 PM IST.
    --------------------------------------------------------------------------- */
 
-const WD_SHORT = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-const WD_LONG = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
-const MO_SHORT = [
-  "JAN",
-  "FEB",
-  "MAR",
-  "APR",
-  "MAY",
-  "JUN",
-  "JUL",
-  "AUG",
-  "SEP",
-  "OCT",
-  "NOV",
-  "DEC",
-];
-const MO_LONG = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const parts = (dateStr) => {
   const [y, m, d] = dateStr.split("-").map(Number);
   return { y, m, d, wd: new Date(Date.UTC(y, m - 1, d)).getUTCDay() };
 };
 
-/** Card label. Upcoming leads with the time; past leads with the year. */
-export function eventDateLabel(dateStr, past, startTime = "11:00 AM") {
+/** The pieces of a date, for calendar chips: { day, month, weekday, year }. */
+export function dateParts(dateStr) {
   const { y, m, d, wd } = parts(dateStr);
-  return past
-    ? `${WD_SHORT[wd]}, ${MO_SHORT[m - 1]} ${d}, ${y}`
-    : `${WD_SHORT[wd]}, ${MO_SHORT[m - 1]} ${d} · ${startTime}`;
+  return { day: d, month: MONTHS[m - 1], weekday: WEEKDAYS[wd], year: y };
 }
 
-/** Sidebar headline, e.g. "Saturday, Jul 18 · 11:00 AM to 1:00 PM IST" */
+/** "Sat, 2 Jan 2027" */
+export function shortDate(dateStr) {
+  const { day, month, weekday, year } = dateParts(dateStr);
+  return `${weekday.slice(0, 3)}, ${day} ${month} ${year}`;
+}
+
+/** Card label. Upcoming leads with the time; past leads with the year. */
+export function eventDateLabel(dateStr, past, startTime = "11:00 AM") {
+  if (past) return shortDate(dateStr);
+  const { day, month, weekday } = dateParts(dateStr);
+  return `${weekday.slice(0, 3)}, ${day} ${month} · ${startTime}`;
+}
+
+/** Sidebar headline, e.g. "Saturday, 18 Jul · 11:00 AM to 1:00 PM IST" */
 export function eventWhenHeadline(
   dateStr,
   startTime = "11:00 AM",
   endTime = "1:00 PM",
 ) {
-  const { m, d, wd } = parts(dateStr);
-  return `${WD_LONG[wd]}, ${MO_LONG[m - 1]} ${d} · ${startTime} to ${endTime} IST`;
+  const { day, month, weekday } = dateParts(dateStr);
+  return `${weekday}, ${day} ${month} · ${startTime} to ${endTime} IST`;
+}
+
+/** When a meetup on this date is over, as a timestamp. */
+export const eventEndTime = (dateStr) =>
+  new Date(`${dateStr}T13:00:00+05:30`).getTime();
+
+/** The next date in the fortnight that hasn't happened yet. */
+export function nextSaturdayAfter(lastDate) {
+  if (!lastDate) return null;
+
+  const date = new Date(`${lastDate}T00:00:00Z`);
+  let next = lastDate;
+  while (eventEndTime(next) < Date.now()) {
+    date.setUTCDate(date.getUTCDate() + 14);
+    next = date.toISOString().slice(0, 10);
+  }
+  return next;
+}
+
+/** "in 11 days", "tomorrow", "today" */
+export function daysAway(dateStr) {
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const days = Math.round((Date.parse(dateStr) - Date.parse(today)) / 86400000);
+  if (days <= 0) return "today";
+  if (days === 1) return "tomorrow";
+  return `in ${days} days`;
+}
+
+/** "2 hr ago", "3 days ago", or the date once it is a week old. */
+export function timeAgo(iso) {
+  const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} hr ago`;
+
+  const days = Math.round(hours / 24);
+  if (days < 7) return `${days} day${days === 1 ? "" : "s"} ago`;
+
+  return new Date(iso).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }

@@ -1,49 +1,32 @@
 import { useState } from "react";
+import { initials, toneFor } from "../lib/tones.js";
 
-const initials = (name) =>
-  name
-    .split(" ")
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase();
+/** A face, or a lump of coloured clay with their initials on it. */
+export default function Avatar({ person, size = 48, className = "" }) {
+  const [failedSrc, setFailedSrc] = useState(null);
+  const src = person.avatar || person.image;
+  const box = { width: size, height: size };
 
-/**
- * Falls back to initials when the avatar API is unreachable, pravatar is a
- * placeholder service and does go down. `ring` marks Prime members.
- */
-export default function Avatar({
-  person,
-  size = 48,
-  ring = false,
-  className = "",
-}) {
-  const [failed, setFailed] = useState(false);
-
-  const ringCls = ring
-    ? "ring-2 ring-accent ring-offset-2 ring-offset-white"
-    : "ring-1 ring-line-strong";
+  if (src && failedSrc !== src) {
+    return (
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        style={box}
+        onError={() => setFailedSrc(src)}
+        className={`shrink-0 rounded-full border-2 border-white object-cover ${className}`}
+      />
+    );
+  }
 
   return (
-    <div
-      className={`relative shrink-0 overflow-hidden rounded-full bg-line ${ringCls} ${className}`}
-      style={{ width: size, height: size }}
+    <span
+      aria-hidden="true"
+      style={{ ...box, fontSize: Math.max(10, size * 0.36) }}
+      className={`clay-sm grid shrink-0 place-items-center rounded-full font-display font-black text-ink ${toneFor(person.name)} ${className}`}
     >
-      {failed || !person.avatar ? (
-        <span className="flex h-full w-full items-center justify-center text-[11px] font-bold text-subtle">
-          {initials(person.name)}
-        </span>
-      ) : (
-        <img
-          src={person.avatar}
-          alt=""
-          loading="lazy"
-          width={size}
-          height={size}
-          onError={() => setFailed(true)}
-          className="h-full w-full object-cover"
-        />
-      )}
-    </div>
+      {initials(person.name) || "?"}
+    </span>
   );
 }

@@ -1,79 +1,86 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Quicksand:wght@300..700&display=swap');
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/nunito";
 @import "tailwindcss";
 
-/* v4 auto-detects source files , including markdown. The README documents
-   class names in prose, which would otherwise generate real (dead) CSS. */
-@source not "../README.md";
-
 /* ---------------------------------------------------------------
-   Design tokens. In v4 this replaces tailwind.config.js entirely ,
-   every variable here generates utilities automatically:
-   --color-ink       -> text-ink / bg-ink / border-ink
-   --radius-card     -> rounded-card
-   --container-shell -> max-w-shell
-   --ease-smooth     -> ease-smooth
+   Design tokens. Every variable here makes utilities on its own:
+   --color-ink -> text-ink / bg-ink, --radius-card -> rounded-card.
    --------------------------------------------------------------- */
 @theme {
-  --color-ink: #16181d;
-  --color-muted: #5b6472;
-  --color-subtle: #7b8494;
-  --color-faint: #9aa3b2;
-  --color-line: #eef0f4;
-  --color-line-strong: #e4e7ed;
+  --color-ink: #1b2447;
+  --color-muted: #4b5676;
+  --color-subtle: #5b6684;
+  --color-faint: #717c9a;
+  --color-line: #e3e9f8;
+  --color-line-strong: #d3dcf2;
   --color-accent: var(--b4-accent);
-
-  /* The page sits on a luminous tinted canvas so white clay cards stand out */
-  --color-canvas: #f2f5fd;
-
-  /* Meetup brand pink ("Wild Watermelon") */
+  --color-accent-deep: #1a46c4;
   --color-meetup: #ff4a79;
+
+  /* The table everything sits on: just enough blue for white to stand out. */
+  --color-canvas: #eef2fb;
+
+  /* The other lumps of clay in the box. */
+  --color-sky: #cfdfff;
+  --color-lilac: #ded5ff;
+  --color-peach: #ffd9c4;
+  --color-mint: #c3f0da;
+  --color-butter: #ffe9a8;
+  --color-rose: #ffd0de;
 
   --radius-card: var(--b4-card);
   --radius-panel: var(--b4-panel);
   --radius-btn: var(--b4-btn);
 
-  --font-sans: "Inter", "Poppins", "Quicksand", system-ui, sans-serif;
-  --font-inter: "Inter", system-ui, sans-serif;
-  --font-poppins: "Poppins", system-ui, sans-serif;
-  --font-quicksand: "Quicksand", system-ui, sans-serif;
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-display: "Nunito Variable", "Inter Variable", system-ui, sans-serif;
   --font-mono: ui-monospace, monospace;
 
   --container-shell: 1240px;
 
+  /* Nunito at full weight reads like a toy. One step down is plenty. */
+  --font-weight-extrabold: 700;
+  --font-weight-black: 800;
+
   --ease-smooth: cubic-bezier(0.22, 0.61, 0.36, 1);
   --ease-reveal: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-squish: cubic-bezier(0.25, 0.8, 0.4, 1);
 }
 
-/* Runtime theme values , overwritten on :root by ThemeContext. */
+/* Runtime theme values, overwritten on :root by ThemeContext. */
 :root {
-  --b4-accent: #2563eb;
-  --b4-card: 24px;
-  --b4-panel: 30px;
+  --b4-accent: #2f63f0;
+  --b4-card: 20px;
+  --b4-panel: 26px;
   --b4-btn: 999px;
+
+  /* The colour of every shadow. Tinted clay swaps it for its own hue. */
+  --clay-shade: #3f5796;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--b4-accent) 40%, #fff) transparent;
   }
 
   body {
-    /* A faint blue dot pattern on the canvas, like squared paper. The white
-       bands sit on top of it, so it only shows between sections. */
-    background-color: var(--color-canvas);
-    background-image: radial-gradient(
-      color-mix(in srgb, var(--b4-accent) 14%, transparent) 1.2px,
-      transparent 1.6px
-    );
-    background-size: 26px 26px;
+    background: var(--color-canvas);
     color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
 
-    /* `clip` rather than `hidden`: `hidden` computes overflow-y to `auto` and
-       turns this into a scroll container, which breaks `position: sticky` on
-       the navbar. `clip` clips without scrolling. See Layout.jsx. */
+    /* `clip`, not `hidden`: `hidden` makes this a scroll container and breaks
+       the sticky navbar. */
     overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
   }
 
   a {
@@ -82,301 +89,253 @@
   }
 
   ::selection {
-    background: color-mix(in srgb, var(--b4-accent) 22%, transparent);
+    background: color-mix(in srgb, var(--b4-accent) 24%, transparent);
     color: var(--color-ink);
   }
 
-  /* Clay buttons give their own press feedback, so skip the grey tap flash. */
-  html {
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  /* A thin, rounded scrollbar in the brand blue. */
-  html {
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--b4-accent) 35%, #fff) transparent;
-  }
-  ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-  }
-  ::-webkit-scrollbar-thumb {
-    border: 3px solid transparent;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--b4-accent) 35%, #fff) padding-box;
-  }
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  /* v4 resets buttons to `cursor: default` , restore the pointer. */
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
 
   :focus-visible {
-    outline: 2px solid var(--b4-accent);
+    outline: 3px solid color-mix(in srgb, var(--b4-accent) 70%, #fff);
     outline-offset: 3px;
   }
 }
 
-/* Custom utilities use @utility in v4 so they land in the right
-   cascade layer and still respond to variants like hover:. */
-@utility placeholder-tile {
-  background: repeating-linear-gradient(
-    45deg,
-    #f2f4f8,
-    #f2f4f8 12px,
-    #f8f9fc 12px,
-    #f8f9fc 24px
-  );
-}
+/* ===========================================================================
+   CLAY
 
-@utility accent-border {
-  border-color: color-mix(in srgb, var(--b4-accent) 35%, #e4e7ed);
-}
+   Soft, but quiet: this is a business site first. One light from above, and
+   every raised piece is built the same way:
+     1. a soft drop below it, tinted and never grey
+     2. a tight contact shadow, so it sits on the page
+     3. a thin highlight inside the top edge
+     4. a faint shade inside the bottom edge, which gives it its thickness
 
-@utility accent-tint {
-  background: color-mix(in srgb, var(--b4-accent) 7%, transparent);
-}
-
-/* Luminance blue border glow utility for cards on white background */
-@utility card-blue-glow {
-  border: 1px solid rgba(37, 99, 235, 0.25);
-  box-shadow:
-    0 4px 20px -4px rgba(37, 99, 235, 0.16),
-    0 2px 6px -2px rgba(15, 23, 42, 0.04),
-    inset 0 1px 1px rgba(255, 255, 255, 0.95);
-  transition: border-color 0.3s ease, box-shadow 0.3s ease;
-}
-.card-blue-glow:hover {
-  border-color: rgba(37, 99, 235, 0.65);
-  box-shadow:
-    0 10px 36px -4px rgba(37, 99, 235, 0.32),
-    0 4px 14px -2px rgba(37, 99, 235, 0.18),
-    inset 0 1px 1px rgba(255, 255, 255, 1);
-}
-
-/* ---------------------------------------------------------------------------
-   HERO AMBIENCE
-
-   The hero was a centred column marooned in white. These two layers give it
-   atmosphere without clutter: soft brand-coloured glows behind the headline,
-   and a faint dotted grid that fades out toward the edges. Both are purely
-   decorative (aria-hidden) and self-contained, so removing the two elements
-   in Hero.jsx reverts the look completely.
-   --------------------------------------------------------------------------- */
-@utility hero-glows {
-  background:
-    radial-gradient(
-      560px 380px at 12% -8%,
-      color-mix(in srgb, var(--b4-accent) 16%, transparent),
-      transparent 68%
-    ),
-    radial-gradient(
-      520px 420px at 90% 4%,
-      color-mix(in srgb, var(--color-meetup) 11%, transparent),
-      transparent 66%
-    ),
-    radial-gradient(
-      620px 300px at 50% 118%,
-      color-mix(in srgb, var(--b4-accent) 9%, transparent),
-      transparent 70%
-    );
-}
-
-@utility hero-grid {
-  background-image: radial-gradient(
-    color-mix(in srgb, var(--color-ink) 9%, transparent) 1px,
-    transparent 1.4px
-  );
-  background-size: 24px 24px;
-  /* Fade the dots out so they read as texture near the top, not a wallpaper. */
-  -webkit-mask-image: radial-gradient(78% 62% at 50% 2%, #000 0%, transparent 74%);
-  mask-image: radial-gradient(78% 62% at 50% 2%, #000 0%, transparent 74%);
-}
-
-/* ---------------------------------------------------------------------------
-   SECTION RHYTHM
-
-   A flat white page reads as one long scroll. A faint tinted band under the
-   events lets each block announce itself. The tint is built from the live
-   accent so it re-themes with everything else.
-   --------------------------------------------------------------------------- */
-@utility section-tint {
-  background:
-    linear-gradient(
-      180deg,
-      #fff 0%,
-      color-mix(in srgb, var(--b4-accent) 4%, #fff) 12%,
-      color-mix(in srgb, var(--b4-accent) 4%, #fff) 88%,
-      #fff 100%
-    );
-}
-
-/* A soft dotted field for decorative panels — larger + fainter than hero-grid,
-   and unmasked so callers control the fade with their own gradient overlay. */
-@utility dot-field {
-  background-image: radial-gradient(
-    color-mix(in srgb, var(--color-ink) 7%, transparent) 1px,
-    transparent 1.6px
-  );
-  background-size: 30px 30px;
-}
-
-/* The signed-in chip. A flat accent circle read as another button; the tilt
-   plus the depth of the ink end makes it read as a person instead. */
-@utility account-avatar {
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--b4-accent) 88%, white),
-    color-mix(in srgb, var(--b4-accent) 55%, var(--color-ink))
-  );
-}
-
-/* ---------------------------------------------------------------------------
-   CLAYMORPHISM
-
-   The recipe, light always from the top-left:
-   1. a thin blue rim, so every surface keeps a visible edge on white bands
-   2. a soft drop shadow tinted with the brand blue (never grey) lifts it
-   3. a white sheen inset along the top-left inflates the edge
-   4. a blue shade inset along the bottom-right gives it volume
-   Everything is keyed to --b4-accent so a re-theme recolours the clay too.
-   --------------------------------------------------------------------------- */
+   --clay-shade is the hue of the shadows. The clay-* colours set it together
+   with the surface. To make the whole site softer or flatter, change the
+   numbers here and nowhere else.
+   =========================================================================== */
 @utility clay {
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--b4-accent) 11%, transparent),
-    4px 10px 22px -14px color-mix(in srgb, var(--b4-accent) 32%, transparent),
-    inset 2px 3px 4px rgba(255, 255, 255, 0.9),
-    inset -3px -4px 8px color-mix(in srgb, var(--b4-accent) 7%, transparent);
+    0 14px 30px -18px color-mix(in srgb, var(--clay-shade) 38%, transparent),
+    0 2px 5px -1px color-mix(in srgb, var(--clay-shade) 14%, transparent),
+    inset 0 2px 3px rgba(255, 255, 255, 0.9),
+    inset 0 -3px 6px color-mix(in srgb, var(--clay-shade) 8%, transparent);
 }
 
-/* The quiet version for big content containers (tickets, forms, long
-   panels). Clay on every large surface turns the page to mush, so these get
-   a real border (add clay-edge), a gentle drop and just a hint of sheen. */
-@utility clay-soft {
+/* Smaller pieces: chips, icon wells, avatars. */
+@utility clay-sm {
   box-shadow:
-    0 16px 36px -26px color-mix(in srgb, var(--b4-accent) 38%, rgba(15, 23, 42, 0.4)),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    0 4px 9px -4px color-mix(in srgb, var(--clay-shade) 32%, transparent),
+    inset 0 1px 2px rgba(255, 255, 255, 0.9),
+    inset 0 -2px 3px color-mix(in srgb, var(--clay-shade) 10%, transparent);
 }
 
-/* Dark clay (ink buttons and panels): the sheen has to be much fainter and
-   the shade much deeper, or the edge glows white. Unlayered on purpose so it
-   beats the plain .clay utility. */
-.clay.bg-ink {
+/* Pressed in: inputs, tracks and wells. */
+@utility clay-inset {
   box-shadow:
-    0 0 0 1px rgba(15, 23, 42, 0.9),
-    8px 12px 24px -10px color-mix(in srgb, var(--b4-accent) 45%, rgba(15, 23, 42, 0.5)),
-    inset 3px 3px 6px rgba(255, 255, 255, 0.22),
-    inset -4px -5px 10px rgba(0, 0, 0, 0.5);
+    inset 0 2px 5px color-mix(in srgb, var(--clay-shade) 15%, transparent),
+    inset 0 -1px 2px rgba(255, 255, 255, 0.9);
 }
 
-/* A soft blue edge for real borders on clay surfaces. */
-@utility clay-edge {
-  border-color: color-mix(in srgb, var(--b4-accent) 18%, #e3e8f2);
+@utility clay-white {
+  --clay-shade: #3f5796;
+  background: linear-gradient(180deg, #ffffff 0%, #fafbff 100%);
+}
+@utility clay-sky {
+  --clay-shade: #3560b4;
+  background: linear-gradient(180deg, #ebf1ff 0%, #dde8ff 100%);
+}
+@utility clay-lilac {
+  --clay-shade: #6552a8;
+  background: linear-gradient(180deg, #f3f0ff 0%, #e8e2fd 100%);
+}
+@utility clay-peach {
+  --clay-shade: #a86a45;
+  background: linear-gradient(180deg, #fff3ec 0%, #ffe5d7 100%);
+}
+@utility clay-mint {
+  --clay-shade: #357f60;
+  background: linear-gradient(180deg, #ebf9f2 0%, #d8f2e5 100%);
+}
+@utility clay-butter {
+  --clay-shade: #94742a;
+  background: linear-gradient(180deg, #fff9e6 0%, #fff0c9 100%);
+}
+@utility clay-rose {
+  --clay-shade: #a34f6b;
+  background: linear-gradient(180deg, #fff0f4 0%, #ffe1e9 100%);
 }
 
-/* The same idea on a dark surface, where the highlight has to be much fainter. */
-@utility clay-dark {
+/* The brand blue, as a big slab. */
+@utility clay-blue {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--b4-accent) 94%, #fff) 0%,
+    color-mix(in srgb, var(--b4-accent) 92%, #0b1e6b) 100%
+  );
+  color: #fff;
   box-shadow:
-    0 26px 60px -26px rgba(15, 23, 42, 0.65),
-    inset 0 2px 3px rgba(255, 255, 255, 0.14),
-    inset 0 -6px 12px rgba(0, 0, 0, 0.28);
+    0 18px 34px -20px color-mix(in srgb, var(--b4-accent) 70%, #0b1e6b),
+    inset 0 2px 3px rgba(255, 255, 255, 0.22),
+    inset 0 -4px 8px rgba(11, 30, 107, 0.2);
 }
 
 /* ---------------------------------------------------------------------------
-   SECTION BANDS
-
-   The page alternates between the tinted canvas and a white band so each
-   section announces itself. The band fades in and out at its edges rather than
-   stopping on a hard line, which is what made the old blocks look like stray
-   rectangles.
+   BUTTONS
    --------------------------------------------------------------------------- */
-@utility band-white {
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  border-radius: 999px;
+  padding: 0.85rem 1.5rem;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    filter 0.2s ease;
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    filter: brightness(1.03);
+  }
+  &:active:not(:disabled) {
+    transform: translateY(0) scale(0.985);
+  }
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+@utility btn-sm {
+  padding: 0.6rem 1.1rem;
+  font-size: 0.875rem;
+}
+@utility btn-lg {
+  padding: 1.05rem 1.9rem;
+  font-size: 1.0625rem;
+}
+@utility btn-primary {
+  color: #fff;
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, #fff 0%, transparent) 0%,
-    #fff 7%,
-    #fff 93%,
-    color-mix(in srgb, #fff 0%, transparent) 100%
+    color-mix(in srgb, var(--b4-accent) 92%, #fff) 0%,
+    color-mix(in srgb, var(--b4-accent) 94%, #0b1e6b) 100%
   );
-}
-
-/* The navbar at rest. Lighter than .clay: it is a wide surface, so the same
-   drop would read as a slab hanging over the page. */
-@utility clay-bar {
   box-shadow:
-    0 12px 30px -20px color-mix(in srgb, var(--b4-accent) 40%, transparent),
-    inset 0 2px 3px rgba(255, 255, 255, 0.95),
-    inset 0 -4px 8px color-mix(in srgb, var(--b4-accent) 7%, transparent);
-}
+    0 8px 16px -8px color-mix(in srgb, var(--b4-accent) 60%, transparent),
+    inset 0 1px 2px rgba(255, 255, 255, 0.35),
+    inset 0 -2px 4px rgba(11, 30, 107, 0.22);
 
-/* A pressed-in well, the hollow counterpart to .clay: tracks, inputs and
-   grouped rows. Shade top-left, light bottom-right, the reverse of clay. */
-@utility clay-inset {
+  &:active:not(:disabled) {
+    box-shadow:
+      0 2px 5px -2px color-mix(in srgb, var(--b4-accent) 60%, transparent),
+      inset 0 2px 5px rgba(11, 30, 107, 0.3);
+  }
+}
+@utility btn-white {
+  color: var(--color-ink);
+  background: linear-gradient(180deg, #ffffff 0%, #f5f8ff 100%);
   box-shadow:
-    inset 0 2px 5px color-mix(in srgb, var(--b4-accent) 10%, transparent),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.9);
+    0 6px 13px -7px color-mix(in srgb, var(--clay-shade) 45%, transparent),
+    0 1px 2px color-mix(in srgb, var(--clay-shade) 16%, transparent),
+    inset 0 -2px 3px color-mix(in srgb, var(--clay-shade) 9%, transparent);
+
+  &:active:not(:disabled) {
+    box-shadow:
+      0 1px 2px color-mix(in srgb, var(--clay-shade) 25%, transparent),
+      inset 0 2px 4px color-mix(in srgb, var(--clay-shade) 16%, transparent);
+  }
+}
+@utility btn-danger {
+  color: #fff;
+  background: linear-gradient(180deg, #dc3d60 0%, #c22a4d 100%);
+  box-shadow:
+    0 8px 16px -8px rgba(190, 30, 70, 0.55),
+    inset 0 1px 2px rgba(255, 255, 255, 0.3),
+    inset 0 -2px 4px rgba(110, 8, 34, 0.25);
 }
 
-/* Presses squash like a soft object: on press it shrinks and every shadow
-   tightens, so it sinks into the page. No hover lift. */
+/* A whole card you can press. */
 @utility clay-press {
   transition:
-    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
-    box-shadow 0.22s ease,
-    background-color 0.2s ease,
-    color 0.2s ease;
-}
-.clay-press:active {
-  transform: scale(0.97);
-}
-.clay.clay-press:active {
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--b4-accent) 16%, transparent),
-    3px 5px 10px -6px color-mix(in srgb, var(--b4-accent) 30%, transparent),
-    inset 2px 2px 5px rgba(255, 255, 255, 0.7),
-    inset -3px -3px 8px color-mix(in srgb, var(--b4-accent) 16%, transparent);
-}
-.clay.bg-ink.clay-press:active {
-  box-shadow:
-    0 0 0 1px rgba(15, 23, 42, 0.9),
-    3px 5px 10px -6px rgba(15, 23, 42, 0.5),
-    inset 2px 2px 4px rgba(255, 255, 255, 0.15),
-    inset -3px -3px 8px rgba(0, 0, 0, 0.55);
-}
-@media (prefers-reduced-motion: reduce) {
-  .clay-press:active,
-  .clay-squish:hover,
-  .clay-squish:active {
-    transform: none;
+    transform 0.3s var(--ease-squish),
+    box-shadow 0.25s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+  }
+  &:active {
+    transform: translateY(0) scale(0.995);
   }
 }
 
-/* Clay squish effect on hover/active for cards:
-   Simulates pressing/squishing soft moulded clay down into the canvas with shadow compression. */
-@utility clay-squish {
+/* A field you type into. */
+@utility clay-field {
+  width: 100%;
+  border: 1.5px solid #dbe3f4;
+  border-radius: 13px;
+  background: #f7f9ff;
+  padding: 0.85rem 1.1rem;
+  font-size: 0.9875rem;
+  color: var(--color-ink);
+  box-shadow:
+    inset 0 2px 4px color-mix(in srgb, var(--clay-shade) 10%, transparent);
   transition:
-    transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
-    box-shadow 0.28s ease;
+    border-color 0.2s ease,
+    background 0.2s ease;
+
+  &::placeholder {
+    color: var(--color-faint);
+  }
+  &:focus {
+    border-color: color-mix(in srgb, var(--b4-accent) 60%, #fff);
+    background: #fff;
+    outline: none;
+  }
+  &:disabled {
+    opacity: 0.6;
+  }
 }
-.clay-squish:hover {
-  transform: scale(0.99);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--b4-accent) 18%, transparent),
-    4px 7px 16px -8px color-mix(in srgb, var(--b4-accent) 32%, transparent),
-    inset 3px 3px 6px rgba(255, 255, 255, 0.85),
-    inset -4px -5px 10px color-mix(in srgb, var(--b4-accent) 13%, transparent);
+
+/* The segmented switch: a pressed-in track holding one raised pill. */
+@utility clay-track {
+  display: inline-flex;
+  gap: 0.25rem;
+  border-radius: 999px;
+  background: #e4eaf8;
+  padding: 0.3rem;
+  box-shadow: inset 0 2px 4px color-mix(in srgb, var(--clay-shade) 14%, transparent);
 }
-.clay-squish:active {
-  transform: scale(0.97);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--b4-accent) 18%, transparent),
-    2px 3px 8px -5px color-mix(in srgb, var(--b4-accent) 30%, transparent),
-    inset 2px 2px 5px color-mix(in srgb, var(--b4-accent) 12%, transparent),
-    inset -2px -2px 5px rgba(255, 255, 255, 0.8);
+
+/* ---------------------------------------------------------------------------
+   SMALL HELPERS
+   --------------------------------------------------------------------------- */
+@utility placeholder-tile {
+  background: linear-gradient(150deg, #e2ecff, #c9daff);
+}
+@utility accent-tint {
+  background: color-mix(in srgb, var(--b4-accent) 11%, transparent);
+}
+@utility accent-border {
+  border-color: color-mix(in srgb, var(--b4-accent) 35%, #e4e7ed);
+}
+/* A short, soft marker swipe behind a word in a heading. */
+@utility swipe {
+  background: linear-gradient(
+    transparent 62%,
+    color-mix(in srgb, var(--b4-accent) 20%, transparent) 62% 92%,
+    transparent 92%
+  );
 }
 
 @layer components {
@@ -436,51 +395,62 @@
     }
   }
 
-  /* Scroll reveal , driven by useReveal() */
-  /*
-    Elements that also carry a `transition-[...]` utility (cards with hover
-    lifts) get their transition-property overwritten by that utility , the
-    utilities layer always beats this one. Those elements must list
-    `opacity,translate` in their own utility; see EventCard/AlbumCard.
-    Everything else falls back to the transition declared here.
+  /* The hero: warm and cool light behind it, a dotted plate behind the picture,
+     and a slow drift on the objects around it. */
+  .hero-glow {
+    background: radial-gradient(closest-side, rgb(122 160 255 / 0.3), transparent) 50% 90% / 150% 60% no-repeat;
+    mask-image: linear-gradient(#000 70%, transparent);
+  }
+  @media (min-width: 1024px) {
+    .hero-glow {
+      background:
+        radial-gradient(closest-side, rgb(255 214 120 / 0.38), transparent) 104% 6% / 620px 560px no-repeat,
+        radial-gradient(closest-side, rgb(122 160 255 / 0.36), transparent) -8% 40% / 760px 700px no-repeat,
+        radial-gradient(closest-side, rgb(255 170 190 / 0.24), transparent) 62% 100% / 640px 420px no-repeat;
+    }
+  }
+  .hero-plate {
+    background:
+      radial-gradient(rgb(255 255 255 / 0.75) 2.5px, transparent 3px) 0 0 / 20px 20px,
+      linear-gradient(150deg, #7ea2ff, #3f72f5);
+  }
+  @keyframes float {
+    50% {
+      translate: 0 -9px;
+    }
+  }
+  .float {
+    animation: float 6s ease-in-out infinite;
+  }
 
-    Uses `translate` rather than `transform` so it composes with v4's
-    translate-* utilities instead of clobbering them.
-  */
+  /* Scroll reveal, driven by useReveal(). It marks elements with an attribute
+     rather than a class: React rewrites className on render and would undo a
+     class, leaving the element invisible. */
   .reveal {
     opacity: 0;
-    translate: 0 var(--reveal-dist, 26px);
-    transition-property: opacity, translate, box-shadow, transform;
-    transition-duration: var(--reveal-dur, 0.75s);
-    transition-timing-function: var(--ease-reveal);
+    translate: 0 16px;
+    transition:
+      opacity 0.7s var(--ease-reveal),
+      translate 0.7s var(--ease-reveal),
+      transform 0.3s var(--ease-squish),
+      box-shadow 0.25s ease;
   }
-
-  .reveal.is-visible {
+  .reveal[data-shown] {
     opacity: 1;
-    translate: 0 0;
+    translate: none;
   }
 
-  /*
-    Dropdowns and drawers. An animation rather than a transition because these
-    elements are mounted on open , there's no "before" state to transition
-    from. Same reason as .reveal for animating `translate`/`scale` instead of
-    `transform`: it composes with v4's utilities rather than fighting them.
-  */
+  /* Menus, drawers, dialogs and toasts are mounted on open, so there is no
+     "before" to transition from. */
   @keyframes menu-pop {
     from {
       opacity: 0;
-      translate: 0 -6px;
-      scale: 0.97;
-    }
-    to {
-      opacity: 1;
-      translate: none;
-      scale: 1;
+      translate: 0 -8px;
+      scale: 0.98;
     }
   }
-
   .menu-pop {
-    animation: menu-pop 0.18s var(--ease-smooth) both;
+    animation: menu-pop 0.2s var(--ease-squish) both;
   }
 }
 
@@ -491,7 +461,6 @@
   .reveal {
     opacity: 1;
     translate: none;
-    transition: none;
   }
 
   /* The marquee stops moving, and the row becomes a normal side-scroller. */
@@ -507,89 +476,4 @@
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-/* ---------------------------------------------------------------------------
-   COZY PATTERNS
-
-   Soft blue textures for backing plates and headers. Built from the live
-   accent so they re-theme with everything else.
-   --------------------------------------------------------------------------- */
-@utility pattern-dots {
-  background-color: color-mix(in srgb, var(--b4-accent) 8%, #fff);
-  background-image: radial-gradient(
-    color-mix(in srgb, var(--b4-accent) 30%, transparent) 1.4px,
-    transparent 2px
-  );
-  background-size: 16px 16px;
-}
-
-@utility pattern-grid {
-  background-color: color-mix(in srgb, var(--b4-accent) 5%, #fff);
-  background-image:
-    linear-gradient(color-mix(in srgb, var(--b4-accent) 10%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--b4-accent) 10%, transparent) 1px, transparent 1px);
-  background-size: 22px 22px;
-}
-
-/* A clay surface tinted blue: the cozy counterpart to plain white clay. */
-@utility clay-blue {
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--b4-accent) 6%, #fff),
-    color-mix(in srgb, var(--b4-accent) 13%, #fff)
-  );
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--b4-accent) 16%, transparent),
-    4px 6px 14px -6px color-mix(in srgb, var(--b4-accent) 35%, transparent),
-    inset 3px 3px 5px rgba(255, 255, 255, 0.95),
-    inset -3px -4px 8px color-mix(in srgb, var(--b4-accent) 14%, transparent);
-}
-
-@keyframes bob {
-  0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); }
-  50% { transform: translateY(-8px) rotate(var(--r, 0deg)); }
-}
-.bob {
-  animation: bob 6s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .bob { animation: none; }
-}
-
-/* ---------------------------------------------------------------------------
-   CLAY BALLS
-
-   Little puffed 3D pieces of clay, the signature ornament of the style. A
-   radial gradient does the rounding (lit top-left), the insets add the
-   squashed rim, and a blue drop lifts it off the page.
-   --------------------------------------------------------------------------- */
-@utility clay-ball {
-  border-radius: 9999px;
-  background: radial-gradient(
-    circle at 30% 26%,
-    #fff 0%,
-    color-mix(in srgb, var(--b4-accent) 30%, #fff) 20%,
-    color-mix(in srgb, var(--b4-accent) 72%, #fff) 62%,
-    color-mix(in srgb, var(--b4-accent) 92%, #1e3a8a) 100%
-  );
-  box-shadow:
-    10px 16px 28px -12px color-mix(in srgb, var(--b4-accent) 55%, transparent),
-    inset -5px -7px 12px color-mix(in srgb, #1e3a8a 30%, transparent),
-    inset 3px 3px 6px rgba(255, 255, 255, 0.55);
-}
-
-/* The pastel version, for bigger pieces that should stay in the background. */
-@utility clay-ball-soft {
-  border-radius: 9999px;
-  background: radial-gradient(
-    circle at 30% 26%,
-    #fff 0%,
-    color-mix(in srgb, var(--b4-accent) 10%, #fff) 30%,
-    color-mix(in srgb, var(--b4-accent) 26%, #fff) 100%
-  );
-  box-shadow:
-    10px 16px 30px -14px color-mix(in srgb, var(--b4-accent) 45%, transparent),
-    inset -6px -8px 14px color-mix(in srgb, var(--b4-accent) 22%, transparent),
-    inset 4px 4px 8px rgba(255, 255, 255, 0.9);
 }

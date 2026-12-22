@@ -9,23 +9,42 @@ const RsvpContext = createContext(null);
 export function RsvpProvider({ children }) {
   const { getEventById, reloadEvents } = useEvents();
   const { user } = useAuth();
-  const [goingDates, setGoingDates] = useState([]);
+  const [rsvps, setRsvps] = useState([]);
+  const [paidDates, setPaidDates] = useState([]);
+  const [ready, setReady] = useState(false);
+  const userId = user?.id;
 
   // Load the events this member has already joined.
   useEffect(() => {
-    if (!user) {
-      setGoingDates([]);
-      return;
-    }
+    setRsvps([]);
+    setPaidDates([]);
+    setReady(false);
+    if (userId) loadRsvps();
+  }, [userId]);
 
-    rsvpsApi
-      .getMyRsvps()
-      .then((rsvps) => setGoingDates(rsvps.map((rsvp) => rsvp.event_date)))
-      .catch(() => setGoingDates([]));
-  }, [user]);
+  async function loadRsvps() {
+    try {
+      const mine = await rsvpsApi.getMyRsvps();
+      setRsvps(mine.rsvps);
+      setPaidDates(mine.paidDates);
+    } catch (error) {
+      console.error("Could not load your RSVPs:", error.message);
+    }
+    setReady(true);
+  }
 
   function isGoing(eventId) {
-    return goingDates.includes(eventId);
+    return rsvps.some((rsvp) => rsvp.event_date === eventId);
+  }
+
+  // Paid before and gave up the seat? They can take it back for free.
+  function hasPaid(eventId) {
+    return paidDates.includes(eventId);
+  }
+
+  // "pending", "verified", "rejected", or null if they pay at the door.
+  function paymentStatus(eventId) {
+    return rsvps.find((rsvp) => rsvp.event_date === eventId)?.payment_status || null;
   }
 
   // Called from the payment dialog. Uploads the payment screenshot first,
@@ -45,14 +64,11 @@ export function RsvpProvider({ children }) {
           payerName: submission.payer.name,
           payerEmail: submission.payer.email,
           paymentRef,
-          amount: submission.payment.amount,
         });
       }
 
       await eventsApi.joinEvent(event.serverId, paymentRef);
-
-      setGoingDates([...goingDates, eventId]);
-      await reloadEvents();
+      await Promise.all([loadRsvps(), reloadEvents()]);
       return { ok: true };
     } catch (error) {
       return { ok: false, error: error.message };
@@ -65,8 +81,7 @@ export function RsvpProvider({ children }) {
 
     try {
       await eventsApi.leaveEvent(event.serverId);
-      setGoingDates(goingDates.filter((date) => date !== eventId));
-      await reloadEvents();
+      await Promise.all([loadRsvps(), reloadEvents()]);
       return { ok: true };
     } catch (error) {
       return { ok: false, error: error.message };
@@ -74,7 +89,7 @@ export function RsvpProvider({ children }) {
   }
 
   return (
-    <RsvpContext.Provider value={{ isGoing, confirm, cancel }}>
+    <RsvpContext.Provider value={{ rsvps, ready, isGoing, hasPaid, paymentStatus, confirm, cancel }}>
       {children}
     </RsvpContext.Provider>
   );

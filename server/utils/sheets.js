@@ -64,7 +64,9 @@ async function addRowToSheet(tabName, row) {
     await sheets.spreadsheets.values.append({
       spreadsheetId: sheetId,
       range: `${tabName}!A1`,
-      valueInputOption: "USER_ENTERED",
+      // RAW, so a message starting with "=" is stored as text and never runs
+      // as a formula in the organisers' spreadsheet.
+      valueInputOption: "RAW",
       insertDataOption: "INSERT_ROWS",
       requestBody: { values: [row] },
     });

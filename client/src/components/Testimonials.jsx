@@ -1,87 +1,68 @@
 import { Link } from "react-router-dom";
 import Avatar from "./Avatar.jsx";
-import { Squiggle } from "./Decor.jsx";
-import { ArrowRightIcon, SparkleIcon } from "./icons.jsx";
+import { Heading } from "./ui.jsx";
+import { ArrowRightIcon } from "./icons.jsx";
 import { testimonials } from "../data/testimonials.js";
+import { toneAt } from "../lib/tones.js";
 
-function QuoteMark() {
-  return (
-    <svg viewBox="0 0 40 28" className="h-6 w-9 text-accent" aria-hidden="true">
-      <path
-        fill="currentColor"
-        opacity="0.28"
-        d="M0 28V15.6C0 6.9 4.9 1.7 14.6 0v5.4C9.8 6.6 7.4 9.4 7.4 13.8h6.2V28H0zm22.4 0V15.6C22.4 6.9 27.3 1.7 37 0v5.4c-4.8 1.2-7.2 4-7.2 8.4H36V28H22.4z"
-      />
-    </svg>
-  );
-}
-
-function TestimonialCard({ person, duplicate = false }) {
+function TestimonialCard({ person, tone, duplicate }) {
   return (
     <Link
       to={`/testimonials/${person.id}`}
       tabIndex={duplicate ? -1 : undefined}
-      className="clay clay-press group flex h-full w-[270px] flex-col rounded-panel bg-canvas p-6 sm:w-[330px]"
+      className={`clay clay-press flex h-full w-[290px] flex-col rounded-[22px] p-6 sm:w-[350px] sm:p-7 ${tone}`}
     >
-      <QuoteMark />
+      <span className="btn-white w-fit rounded-full px-4 py-2 font-display text-[14px] font-extrabold text-accent-deep">
+        {person.outcome}
+      </span>
 
-      <p className="mt-4 flex-1 text-[15px] leading-[1.7] text-ink sm:text-[15.5px]">
-        {person.quote}
+      <p className="mt-5 flex-1 font-display text-[18px] font-bold leading-[1.5] sm:text-[19px]">
+        “{person.quote}”
       </p>
 
-      <div className="clay-inset mt-5 inline-flex w-fit items-center gap-2 rounded-full bg-white px-3.5 py-2 text-[12px] font-bold text-accent">
-        <SparkleIcon className="h-3.5 w-3.5" />
-        {person.outcome}
-      </div>
-
-      <div className="mt-5 flex items-center gap-3 border-t border-line-strong pt-5">
-        <Avatar person={person} size={40} />
+      <div className="mt-6 flex items-center gap-3">
+        <Avatar person={{ ...person, avatar: person.photo }} size={46} />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[14px] font-bold text-ink">
-            {person.name}
-          </div>
-          <div className="truncate text-[12px] text-subtle">{person.role}</div>
+          <div className="truncate font-display text-[16px] font-black">{person.name}</div>
+          <div className="truncate text-[13.5px] text-[#3c4668]">{person.role}</div>
         </div>
-        <ArrowRightIcon className="h-4 w-4 shrink-0 text-faint transition-transform duration-300 ease-smooth group-hover:translate-x-0.5" />
+        <ArrowRightIcon className="h-5 w-5 shrink-0" />
       </div>
     </Link>
   );
 }
 
-// Page 2 of the sketch. The row loops forever rather than ending in dead
-// space; the cards are links, so it stops the moment you point at it.
+// The row loops forever rather than ending in dead space; the cards are links,
+// so it stops the moment you point at it.
 export default function Testimonials() {
   return (
-    <section className="band-white py-16 md:py-24">
-      <div className="mx-auto max-w-shell px-5 sm:px-6 md:px-10">
-        <div className="reveal">
-          <h2 className="text-[30px] font-extrabold leading-[1.12] tracking-[-0.03em] sm:text-[38px] md:text-[44px]">
-            Testimonials
-          </h2>
-          <Squiggle className="mt-3 h-3 w-24 text-accent/55" />
-
-          <p className="mt-4 max-w-[520px] text-[16px] leading-[1.7] text-muted sm:text-[17px]">
-            What people walked out with. Tap any of them for the whole story.
-          </p>
+    <section className="py-14 md:py-20">
+      <div className="px-5 sm:px-6 md:px-10">
+        <div className="reveal mx-auto max-w-shell">
+          <Heading>What people walked out with</Heading>
+          <p className="mt-4 text-[17px] text-muted sm:text-[18px]">Tap any of them for the whole story.</p>
         </div>
       </div>
 
-      <div className="marquee marquee-mask reveal mt-10 overflow-hidden md:mt-12">
+      <div className="marquee marquee-mask reveal mt-4 overflow-hidden md:mt-6">
+        {/* The list twice: the second copy is what makes the loop seamless, and
+            it is hidden from screen readers and the tab order. */}
         <ul className="marquee-track">
-          {/* The list twice, the second copy is what makes the loop seamless,
-              and it is hidden from screen readers and the tab order. */}
           {[...testimonials, ...testimonials].map((person, index) => {
             const duplicate = index >= testimonials.length;
             return (
               <li
                 key={`${person.id}-${index}`}
                 aria-hidden={duplicate || undefined}
-                /* A right margin rather than a gap on the track: every item has
-                   to take exactly the same width for the -50% loop to land
-                   where the previous copy started. */
-                className="mr-5 flex py-2"
+                /* A margin rather than a gap: every item has to take the same
+                   width for the -50% loop to land exactly. */
+                className="mr-6 flex pb-12 pt-6"
               >
-                <TestimonialCard person={person} duplicate={duplicate} />
+                <TestimonialCard
+                  person={person}
+                  tone={toneAt(index % testimonials.length)}
+                  duplicate={duplicate}
+                />
               </li>
             );
           })}

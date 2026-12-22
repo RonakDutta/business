@@ -1,44 +1,27 @@
 import { Link } from "react-router-dom";
 import CoverImage from "./CoverImage.jsx";
+import DateChip from "./DateChip.jsx";
+import { shortDate } from "../lib/format.js";
 
-/** Album tile: event cover, with the title over a scrim. Opens the album. */
+/** An album in the gallery: a print with a white clay border. */
 export default function AlbumCard({ album }) {
   return (
-    <Link
-      to={`/gallery/${album.id}`}
-      data-stagger
-      className="reveal clay group relative block aspect-[4/3] overflow-hidden rounded-card transition-shadow duration-300 hover:shadow-lg"
-    >
-      {/* Cover zooms; the scrim above it does not */}
-      <div className="absolute inset-0 transition-[scale] duration-[600ms] ease-smooth group-hover:scale-[1.06]">
-        <CoverImage
-          src={album.cover}
-          alt=""
-          label="EVENT PHOTO"
-          className="h-full w-full"
-        />
-      </div>
-
-      <div className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/25 to-transparent" />
-
-      <div className="absolute inset-x-0 bottom-0 p-5 text-left text-white">
-        <div className="flex items-center gap-2 text-[11px] font-bold tracking-[0.06em] uppercase opacity-80">
-          <span>{album.date}</span>
-          <span aria-hidden="true">·</span>
-          <span>
+    <div data-stagger className="reveal">
+      <Link to={`/gallery/${album.id}`} className="clay clay-white clay-press group block rounded-card p-3">
+        <div className="relative aspect-[4/3] overflow-hidden rounded-[14px]">
+          <CoverImage
+            src={album.photos[0]?.src || album.cover}
+            className="h-full w-full transition-[scale] duration-[600ms] ease-smooth group-hover:scale-[1.05]"
+          />
+          <DateChip date={album.id} className="absolute left-3 top-3" />
+        </div>
+        <div className="flex items-center justify-between gap-3 px-3 pb-2 pt-4">
+          <span className="font-display text-[19px] font-black tracking-[-0.01em]">{shortDate(album.id)}</span>
+          <span className="text-[14.5px] font-semibold text-muted">
             {album.count} {album.count === 1 ? "photo" : "photos"}
           </span>
         </div>
-
-        <div className="mt-1.5 text-[18px] font-extrabold leading-snug tracking-[-0.02em]">
-          {album.title}
-        </div>
-
-        {/* Slides up on hover; always visible to keyboard/touch users */}
-        <div className="mt-2 translate-y-1 text-[13px] font-bold opacity-0 transition-[translate,opacity] duration-300 ease-smooth group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
-          View album →
-        </div>
-      </div>
-    </Link>
+      </Link>
+    </div>
   );
 }

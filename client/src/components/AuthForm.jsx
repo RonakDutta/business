@@ -1,29 +1,18 @@
 import { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import BackLink from "./BackLink.jsx";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import NameBadge from "./NameBadge.jsx";
+import { useAuth } from "../context/AuthContext.jsx";
 import { useEvents } from "../context/EventsContext.jsx";
-import { useReveal } from "../hooks/useReveal.js";
-import { CurlyArrow } from "./Decor.jsx";
-import Spinner from "./Spinner.jsx";
-import {
-  CalendarIcon,
-  CheckIcon,
-  HeartIcon,
-  ImageIcon,
-} from "./icons.jsx";
+import { BusyButton, ErrorNote, Field } from "./ui.jsx";
+import { CalendarIcon, CheckIcon } from "./icons.jsx";
+import { usePageTitle } from "../hooks/usePageTitle.js";
 
 /* ===========================================================================
-   Shared shell for Login and Signup.
+   Log in and sign up.
 
-   Every meetup starts the same way: everyone says who they are. So the page
-   is built around a name badge, the kind you'd stick on at the door, that
-   fills in live as you type. Signing up writes your name on it; signing in
-   greets you by the name in your email. The form sits beside it in one soft
-   card, with a pill switch between the two modes that mirrors the navbar.
-
-   On phones the badge shrinks to a compact strip above the form, so the
-   form is still the first thing you can act on.
+   Every meetup starts the same way: everyone says who they are. So the page is
+   built around a name badge that fills in as you type. On phones the badge is a
+   slim strip above the form.
    =========================================================================== */
 
 /* Local to this file, the only place in the app that needs an eye. */
@@ -46,11 +35,11 @@ function EyeIcon({ off = false, className = "" }) {
   );
 }
 
-const PERKS = [
-  { icon: CalendarIcon, text: "RSVP in one tap" },
-  { icon: HeartIcon, text: "Save the editions you like" },
-  { icon: ImageIcon, text: "Your photos, in one place" },
-];
+/* Where to go after signing in. Only ever a page on this site: a link like
+   ?next=//somewhere-else.com must not send people away. */
+function safeNext(next) {
+  return next && /^\/(?![/\\])/.test(next) ? next : "/me";
+}
 
 /* "priya.sharma@x.com" -> "Priya". Only used for the greeting on sign in. */
 function nameFromEmail(email) {
@@ -66,11 +55,11 @@ export default function AuthForm({ mode = "login", onSubmit }) {
   const isSignup = mode === "signup";
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const { upcomingEvents } = useEvents();
+  const { nextEvent } = useEvents();
+  const { user } = useAuth();
+  usePageTitle(isSignup ? "Sign up" : "Log in");
 
-  useReveal([mode]);
-
-  const next = params.get("next") || "/";
+  const next = safeNext(params.get("next"));
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -78,14 +67,12 @@ export default function AuthForm({ mode = "login", onSubmit }) {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const nextEvent = upcomingEvents.find((e) => !e.cancelled);
-
   /* Coming from an RSVP? Say so, otherwise the redirect back looks random. */
   const returning = next.startsWith("/events/");
-  const keepNext = next !== "/" ? `?next=${encodeURIComponent(next)}` : "";
+  const keepNext = next !== "/me" ? `?next=${encodeURIComponent(next)}` : "";
 
   const badgeName = isSignup ? name.trim() : nameFromEmail(email);
-  const badgeProps = {
+  const badge = {
     name: badgeName,
     placeholder: isSignup ? "Your name" : "Good to see you",
     greeting: isSignup ? "my name is" : "welcome back",
@@ -105,9 +92,6 @@ export default function AuthForm({ mode = "login", onSubmit }) {
     setError("");
     setSubmitting(true);
     try {
-      // onSubmit may be async (real API) or sync (stub). Awaiting handles
-      // both, and we only navigate once it resolves, so a failed sign-in
-      // stays put.
       await onSubmit({ name: name.trim(), email: email.trim(), password });
       navigate(next, { replace: true });
     } catch (err) {
@@ -117,103 +101,54 @@ export default function AuthForm({ mode = "login", onSubmit }) {
     }
   };
 
-  const field =
-    "clay-inset clay-edge w-full rounded-2xl border bg-canvas px-4 py-3.5 text-[15px] text-ink transition-[border-color,background] duration-200 placeholder:text-faint focus:border-accent focus:bg-white focus:outline-none";
-  const labelCls = "text-[13px] font-bold text-ink";
+  // Already signed in? There is nothing to do here.
+  if (user) return <Navigate to={next} replace />;
 
   const tab = (active) =>
-    `rounded-full py-2.5 text-center text-[13.5px] font-bold transition-[color,background,box-shadow] duration-200 ${
-      active ? "clay bg-white text-ink" : "text-muted hover:text-ink"
+    `rounded-full py-3 text-center font-display text-[15.5px] font-extrabold transition-colors duration-200 ${
+      active ? "clay-sm clay-white text-accent" : "text-muted hover:text-ink"
     }`;
 
   return (
-    <section className="relative isolate mx-auto max-w-shell px-5 pb-16 pt-6 sm:px-6 sm:pt-8 md:px-10 lg:pb-24">
-      <BackLink to="/">Back home</BackLink>
-
-      <div className="mt-6 grid items-center gap-8 lg:mt-10 lg:grid-cols-[1fr_460px] lg:gap-16">
-        {/* ---- Badge stage (desktop) ------------------------------------ */}
-        <div className="reveal relative hidden lg:block">
-          <div
-            aria-hidden
-            className="pattern-dots absolute inset-x-6 inset-y-0 -z-10 rounded-[40px] [mask-image:radial-gradient(70%_70%_at_50%_45%,#000,transparent)]"
-          />
-
-          <div className="px-6 py-10">
-            <NameBadge {...badgeProps} />
-
-            <ul className="mx-auto mt-12 flex max-w-[460px] flex-wrap justify-center gap-2.5">
-              {PERKS.map(({ icon: Icon, text }) => (
-                <li
-                  key={text}
-                  className="clay-edge inline-flex items-center gap-2 rounded-full border bg-white px-3.5 py-2 text-[13px] font-semibold text-muted"
-                >
-                  <Icon className="h-4 w-4 text-accent" />
-                  {text}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <CurlyArrow className="pointer-events-none absolute -right-14 top-1/3 h-20 w-28 rotate-[-10deg] text-accent/40" />
+    <section className="mx-auto max-w-shell px-4 pb-10 pt-8 sm:px-6 md:px-10 md:pt-14">
+      <div className="grid items-center gap-10 lg:grid-cols-[1fr_480px] lg:gap-16">
+        <div className="relative mx-auto hidden w-full max-w-[520px] py-8 lg:block">
+          <NameBadge {...badge} />
         </div>
 
-        {/* ---- Form ------------------------------------------------------ */}
-        <div className="reveal" data-delay="0.08">
+        <div>
           <div className="mb-5 lg:hidden">
-            <NameBadge {...badgeProps} compact />
+            <NameBadge {...badge} compact />
           </div>
 
-          <div className="clay-soft clay-edge rounded-[30px] border bg-white p-6 sm:p-8">
-            {/* Mode switch, the same pill track as the navbar */}
-            <div className="clay-inset grid grid-cols-2 gap-1 rounded-full bg-canvas p-1">
+          <div className="clay clay-white rounded-[24px] p-6 sm:rounded-panel sm:p-9">
+            <div className="clay-track grid w-full grid-cols-2">
               <Link to={`/login${keepNext}`} className={tab(!isSignup)}>
-                Sign in
+                Log in
               </Link>
               <Link to={`/signup${keepNext}`} className={tab(isSignup)}>
-                Create account
+                Sign up
               </Link>
             </div>
 
-            <h1 className="relative isolate mt-7 text-[28px] font-extrabold leading-tight tracking-[-0.035em] sm:text-[32px]">
-              {isSignup ? (
-                <>
-                  Save your{" "}
-                  <span className="relative whitespace-nowrap text-accent">
-                    seat
-                    <span
-                      aria-hidden
-                      className="absolute inset-x-0 -bottom-0.5 -z-10 h-[0.45em] rounded-full accent-tint"
-                    />
-                  </span>
-                </>
-              ) : (
-                <>
-                  Welcome{" "}
-                  <span className="relative whitespace-nowrap text-accent">
-                    back
-                    <span
-                      aria-hidden
-                      className="absolute inset-x-0 -bottom-0.5 -z-10 h-[0.45em] rounded-full accent-tint"
-                    />
-                  </span>
-                </>
-              )}
+            <h1 className="mt-7 text-[34px] font-black leading-tight tracking-[-0.03em] sm:text-[40px]">
+              {isSignup ? "Join the room" : "Welcome back"}
             </h1>
-            <p className="mt-2 text-[15px] leading-relaxed text-muted">
+            <p className="mt-2 text-[16px] leading-relaxed text-muted">
               {isSignup
-                ? "Takes a minute. You need an account to RSVP for a meetup."
-                : "Sign in to RSVP and keep track of the meetups you're going to."}
+                ? "It takes a minute, and you need it to reserve a seat."
+                : "Log in to reserve seats and see the ones you have."}
             </p>
 
             {returning && (
-              <div className="accent-tint accent-border mt-5 flex items-start gap-2.5 rounded-2xl border px-4 py-3 text-[13px] font-semibold leading-relaxed text-accent">
-                <CalendarIcon className="mt-0.5 h-4 w-4 shrink-0" />
-                Finish signing in and we'll take you straight back to your RSVP.
-              </div>
+              <p className="mt-5 flex items-start gap-3 rounded-[14px] bg-[#dbe6ff] px-4 py-3 text-[14.5px] font-semibold leading-relaxed text-accent-deep">
+                <CalendarIcon className="mt-0.5 h-5 w-5 shrink-0" />
+                Then we'll take you straight back to the meetup.
+              </p>
             )}
 
             <form
-              className="mt-6 flex flex-col gap-4"
+              className="mt-6 flex flex-col gap-5"
               noValidate
               onSubmit={(e) => {
                 e.preventDefault();
@@ -221,51 +156,36 @@ export default function AuthForm({ mode = "login", onSubmit }) {
               }}
             >
               {isSignup && (
-                <label className="flex flex-col gap-1.5">
-                  <span className={labelCls}>Your name</span>
+                <Field label="Your name">
                   <input
-                    className={field}
+                    className="clay-field"
                     autoComplete="name"
                     placeholder="What goes on your badge?"
                     value={name}
                     maxLength={40}
                     onChange={(e) => setName(e.target.value)}
                   />
-                </label>
+                </Field>
               )}
 
-              <label className="flex flex-col gap-1.5">
-                <span className={labelCls}>Email</span>
+              <Field label="Email">
                 <input
-                  className={field}
+                  className="clay-field"
                   type="email"
                   autoComplete="email"
-                  inputMode="email"
                   placeholder="you@email.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
-              </label>
+              </Field>
 
-              <label className="flex flex-col gap-1.5">
-                <span className="flex items-baseline justify-between">
-                  <span className={labelCls}>Password</span>
-                  {!isSignup && (
-                    <Link
-                      to="/contact"
-                      className="text-[12.5px] font-bold text-subtle transition-colors duration-200 hover:text-accent"
-                    >
-                      Forgotten it?
-                    </Link>
-                  )}
-                </span>
-
+              <Field label="Password">
                 <span className="relative block">
                   <input
-                    className={`${field} pr-12`}
+                    className="clay-field pr-14"
                     type={show ? "text" : "password"}
                     autoComplete={isSignup ? "new-password" : "current-password"}
-                    placeholder={isSignup ? "At least 6 characters" : "Your password"}
+                    placeholder={isSignup ? "At least 6 characters" : ""}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                   />
@@ -273,87 +193,57 @@ export default function AuthForm({ mode = "login", onSubmit }) {
                     type="button"
                     onClick={() => setShow((s) => !s)}
                     aria-label={show ? "Hide password" : "Show password"}
-                    className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-xl text-faint transition-colors duration-200 hover:bg-white hover:text-ink"
+                    className="absolute right-1.5 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full text-subtle hover:text-ink"
                   >
-                    <EyeIcon off={show} className="h-[18px] w-[18px]" />
+                    <EyeIcon off={show} className="h-5 w-5" />
                   </button>
                 </span>
+              </Field>
 
-                {isSignup && (
+              {isSignup && (
+                <p
+                  className={`-mt-2 flex items-center gap-2 text-[14px] font-semibold ${
+                    passwordOk ? "text-[#0c6b42]" : "text-subtle"
+                  }`}
+                >
                   <span
-                    className={`mt-0.5 inline-flex items-center gap-1.5 text-[12.5px] font-semibold transition-colors duration-200 ${
-                      passwordOk ? "text-emerald-600" : "text-subtle"
+                    className={`grid h-5 w-5 place-items-center rounded-full ${
+                      passwordOk ? "bg-[#158355] text-white" : "bg-[#d5def6] text-transparent"
                     }`}
                   >
-                    <span
-                      className={`grid h-4 w-4 place-items-center rounded-full transition-colors duration-200 ${
-                        passwordOk ? "bg-emerald-500 text-white" : "bg-line text-transparent"
-                      }`}
-                    >
-                      <CheckIcon className="h-2.5 w-2.5" />
-                    </span>
-                    6 characters or more
+                    <CheckIcon className="h-3 w-3" />
                   </span>
-                )}
-              </label>
-
-              {error && (
-                <p
-                  role="alert"
-                  className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-[13.5px] font-semibold text-red-600"
-                >
-                  {error}
+                  6 characters or more
                 </p>
               )}
 
-              <button
-                type="submit"
-                disabled={submitting}
-                className="clay clay-press mt-2 flex items-center justify-center gap-2 rounded-btn bg-ink px-8 py-4 text-[15px] font-bold text-white hover:bg-accent disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:bg-ink"
-              >
-                {submitting && <Spinner className="h-4 w-4" />}
-                {submitting
-                  ? isSignup
-                    ? "Creating account…"
-                    : "Signing in…"
-                  : isSignup
-                    ? "Create account"
-                    : "Sign in"}
-              </button>
+              <ErrorNote>{error}</ErrorNote>
+
+              <BusyButton type="submit" busy={submitting} className="btn-lg btn-primary mt-1">
+                {isSignup ? "Create my account" : "Log in"}
+              </BusyButton>
             </form>
 
-            <p className="mt-6 text-center text-[13px] leading-relaxed text-subtle">
+            <p className="mt-6 text-center text-[14.5px] text-muted">
               {isSignup ? (
                 <>
                   By joining you agree to the{" "}
-                  <Link to="/guidelines" className="font-bold text-accent">
+                  <Link to="/guidelines#house-rules" className="font-bold text-accent-deep underline underline-offset-4">
                     house rules
                   </Link>
                   .
                 </>
               ) : (
                 <>
-                  New here?{" "}
-                  <Link to={`/signup${keepNext}`} className="font-bold text-accent">
-                    Create an account
+                  Forgotten your password?{" "}
+                  <Link to="/contact" className="font-bold text-accent-deep underline underline-offset-4">
+                    Ask us to reset it
                   </Link>
+                  .
                 </>
               )}
             </p>
           </div>
-
-          {/* Perks for phones, where the badge stage is hidden */}
-          <ul className="mt-5 flex flex-wrap justify-center gap-2 lg:hidden">
-            {PERKS.map(({ icon: Icon, text }) => (
-              <li
-                key={text}
-                className="clay-edge inline-flex items-center gap-1.5 rounded-full border bg-white px-3 py-1.5 text-[12.5px] font-semibold text-muted"
-              >
-                <Icon className="h-3.5 w-3.5 text-accent" />
-                {text}
-              </li>
-            ))}
-          </ul>
         </div>
       </div>
     </section>

@@ -1,46 +1,26 @@
 import Avatar from "./Avatar.jsx";
 
 /**
- * Overlapping attendee faces with a "+n" cap.
- *
- * `total` is the real number going , `people` is only whoever we have a face
- * for, so the overflow chip counts everyone the stack doesn't show.
- *
- * The white ring sits on a wrapper rather than on <Avatar>: Avatar sets its own
- * ring width, and two ring utilities on one element fight over the same
- * property.
+ * Overlapping faces with a "+n" at the end. `total` is everyone going, so the
+ * last chip counts the people who aren't shown.
  */
-export default function AvatarStack({
-  people = [],
-  total = 0,
-  max = 4,
-  size = 28,
-  className = "",
-}) {
+export default function AvatarStack({ people = [], total = 0, max = 4, size = 30 }) {
   const shown = people.slice(0, max);
   if (!shown.length) return null;
 
-  const overflow = Math.max(0, total - shown.length);
-  const box = { width: size, height: size };
+  const more = Math.max(0, total - shown.length);
 
   return (
-    <div className={`flex -space-x-2 ${className}`}>
-      {shown.map((p) => (
-        <span
-          key={p.id}
-          style={box}
-          className="shrink-0 rounded-full bg-white ring-2 ring-white"
-        >
-          <Avatar person={p} size={size} />
-        </span>
+    <div className="flex -space-x-2">
+      {shown.map((person) => (
+        <Avatar key={person.id} person={person} size={size} className="ring-2 ring-white" />
       ))}
-
-      {overflow > 0 && (
+      {more > 0 && (
         <span
-          style={box}
-          className="grid shrink-0 place-items-center rounded-full bg-line text-[10px] font-bold text-muted ring-2 ring-white"
+          style={{ width: size, height: size }}
+          className="z-10 grid shrink-0 place-items-center rounded-full bg-accent font-display text-[11px] font-black text-white ring-2 ring-white"
         >
-          +{overflow > 99 ? "99" : overflow}
+          +{more > 99 ? "99" : more}
         </span>
       )}
     </div>

@@ -463,6 +463,8 @@ const Hyperspeed = ({ effectOptions = DEFAULT_EFFECT_OPTIONS }) => {
       }
 
       init() {
+        // The page may have been left while the images were loading.
+        if (this.disposed) return;
         this.initPasses();
         const options = this.options;
         this.road.init();

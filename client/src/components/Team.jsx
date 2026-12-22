@@ -1,120 +1,64 @@
 import { useState } from "react";
-import { ArrowUpRightIcon, UsersIcon } from "./icons.jsx";
+import { LinkedInIcon } from "./icons.jsx";
+import { initials, toneAt } from "../lib/tones.js";
 
-/**
- * Helper to get initials from full name
- */
-function initials(name) {
-  return name
-    .split(" ")
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
-}
+function Portrait({ person, tone }) {
+  const [failedSrc, setFailedSrc] = useState(null);
 
-function TeamPortrait({ person }) {
-  const [failed, setFailed] = useState(false);
-
-  if (!person.image || failed) {
+  if (person.image && failedSrc !== person.image) {
     return (
-      <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-ink via-[#1e293b] to-accent/80 p-4 text-white">
-        {/* Soft decorative background shapes */}
-        <div
-          aria-hidden="true"
-          className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-white/5 blur-xs"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute -bottom-12 -left-10 h-40 w-40 rounded-full border border-white/10"
-        />
-
-        <span className="relative grid h-20 w-20 place-items-center rounded-full border border-white/20 bg-white/10 text-[26px] font-extrabold tracking-[-0.03em] text-white shadow-inner backdrop-blur-md transition-transform duration-300 group-hover:scale-110">
-          {initials(person.name)}
-        </span>
-        <span className="relative mt-4 rounded-full bg-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.15em] text-white/70 backdrop-blur-xs">
-          Business 4.0
-        </span>
-      </div>
+      <img
+        src={person.image}
+        alt={person.name}
+        loading="lazy"
+        onError={() => setFailedSrc(person.image)}
+        className="h-full w-full object-cover"
+      />
     );
   }
 
+  // No photo yet: a head and shoulders, with their initials.
   return (
-    <img
-      src={person.image}
-      alt={person.name}
-      loading="lazy"
-      onError={() => setFailed(true)}
-      className="h-full w-full object-cover"
-    />
-  );
-}
-
-function TeamMember({ person }) {
-  const inner = (
-    <div className="clay clay-squish group relative flex flex-col overflow-hidden rounded-[20px] bg-white isolate">
-      <div className="relative aspect-[4/5] w-full overflow-hidden bg-slate-900 isolate">
-        <div className="h-full w-full">
-          <TeamPortrait person={person} />
-        </div>
-        {person.linkedin && (
-          <span className="absolute right-3 top-3 z-10 flex h-9 w-9 translate-y-1 items-center justify-center rounded-full bg-white/90 text-ink opacity-0 shadow-md backdrop-blur-xs transition-all duration-300 group-hover:opacity-100 hover:bg-white hover:text-accent">
-            <ArrowUpRightIcon className="h-4 w-4" />
-          </span>
-        )}
-      </div>
-
-      <div className="flex flex-col items-center p-3.5 text-center sm:p-5">
-        <h3 className="text-[15px] font-extrabold tracking-[-0.02em] text-ink sm:text-[20px]">
-          {person.name}
-        </h3>
-        <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.09em] text-accent sm:mt-2 sm:px-3 sm:py-1 sm:text-[11px]">
-          {person.role}
-        </div>
-      </div>
-    </div>
-  );
-
-  return person.linkedin ? (
-    <a
-      href={person.linkedin}
-      target="_blank"
-      rel="noopener noreferrer"
-      data-stagger
-      className="reveal block text-left"
-    >
-      {inner}
-    </a>
-  ) : (
-    <div data-stagger className="reveal block text-left">
-      {inner}
+    <div aria-hidden="true" className={`flex h-full flex-col items-center justify-end overflow-hidden ${tone}`}>
+      <span className="clay clay-white z-10 grid h-[92px] w-[92px] place-items-center rounded-full font-display text-[32px] font-black sm:h-[112px] sm:w-[112px] sm:text-[38px]">
+        {initials(person.name)}
+      </span>
+      <span className="clay clay-white -mt-3 h-[34%] w-[74%] rounded-t-[90px]" />
     </div>
   );
 }
 
-export default function Team({ members = [], showHeader = true }) {
-  if (!members.length) return null;
-
+export default function Team({ members }) {
   return (
-    <section id="team" className="relative mx-auto w-full">
-      {showHeader && (
-        <div className="reveal mb-10 text-center">
-          <h2 className="text-[30px] font-extrabold tracking-[-0.025em] md:text-[38px]">
-            Meet the organising team
-          </h2>
-          <div className="mx-auto mt-3 h-[3px] w-12 rounded-full bg-accent" />
-          <p className="mx-auto mt-5 max-w-[460px] text-[16px] leading-[1.65] text-muted">
-            The people who show up early, stack the chairs, and make sure you
-            leave knowing someone new.
-          </p>
+    <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+      {members.map((person, index) => (
+        <div key={person.id} data-stagger className="reveal">
+          <div className="clay clay-white h-full rounded-card p-2.5 sm:p-3">
+            <div className="aspect-[4/5] overflow-hidden rounded-[14px]">
+              <Portrait person={person} tone={toneAt(index)} />
+            </div>
+            <div className="flex items-center justify-between gap-2 px-2 pb-2 pt-4 sm:px-3">
+              <div className="min-w-0">
+                <h3 className="text-[17px] font-black leading-tight tracking-[-0.015em] sm:text-[20px]">
+                  {person.name}
+                </h3>
+                <p className="mt-0.5 text-[14px] text-muted">{person.role}</p>
+              </div>
+              {person.linkedin && (
+                <a
+                  href={person.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${person.name} on LinkedIn`}
+                  className="btn btn-white h-11 w-11 shrink-0 p-0 text-accent"
+                >
+                  <LinkedInIcon className="h-[18px] w-[18px]" />
+                </a>
+              )}
+            </div>
+          </div>
         </div>
-      )}
-
-      <div className="grid grid-cols-2 gap-3.5 sm:gap-6 lg:grid-cols-4">
-        {members.map((person) => (
-          <TeamMember key={person.id} person={person} />
-        ))}
-      </div>
-    </section>
+      ))}
+    </div>
   );
 }

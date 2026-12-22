@@ -2,64 +2,56 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import CoverImage from "../components/CoverImage.jsx";
 import Lightbox from "../components/Lightbox.jsx";
+import { ServerLoader } from "../components/ServerLoader.jsx";
+import { PageHeader } from "../components/ui.jsx";
 import NotFound from "./NotFound.jsx";
-import { useReveal } from "../hooks/useReveal.js";
 import { useEvents } from "../context/EventsContext.jsx";
-import BackLink from "../components/BackLink.jsx";
+import { usePageTitle } from "../hooks/usePageTitle.js";
+import { shortDate } from "../lib/format.js";
 
 export default function AlbumDetail() {
   const { id } = useParams();
-  const { getAlbumById } = useEvents();
+  const { getAlbumById, ready } = useEvents();
   const album = getAlbumById(id);
   const [open, setOpen] = useState(null);
+  usePageTitle(album ? `Photos, ${shortDate(album.id)}` : "Photos");
 
-  useReveal([id]);
-
+  if (!ready) {
+    return (
+      <div className="mx-auto max-w-shell px-4 pt-10 sm:px-6 md:px-10">
+        <ServerLoader message="Getting the photos" />
+      </div>
+    );
+  }
   if (!album) return <NotFound />;
 
   const total = album.photos.length;
-  const prev = () => setOpen((i) => (i - 1 + total) % total);
-  const next = () => setOpen((i) => (i + 1) % total);
 
   return (
-    <section className="mx-auto max-w-shell px-6 pb-24 pt-16 md:px-10">
-      <BackLink to="/gallery">All albums</BackLink>
+    <section className="mx-auto max-w-shell px-4 pb-10 pt-6 sm:px-6 md:px-10 md:pt-10">
+      <PageHeader title={shortDate(album.id)} back={{ to: "/gallery", label: "All albums" }}>
+        {album.place}
+      </PageHeader>
+      <Link to={`/events/${album.id}`} className="btn btn-primary mt-6">
+        About this meetup
+      </Link>
 
-      <div className="mb-10 mt-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="text-[12.5px] font-bold tracking-[0.04em] text-subtle">
-            {album.date} · {album.place}
+      <div className="mt-10 grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3">
+        {album.photos.map((photo, index) => (
+          <div key={photo.id} data-stagger className="reveal">
+            <button
+              type="button"
+              onClick={() => setOpen(index)}
+              aria-label={`Open photo ${index + 1} of ${total}`}
+              className="clay clay-white clay-press block w-full rounded-[16px] p-2 sm:rounded-card sm:p-2.5"
+            >
+              <CoverImage
+                src={photo.src}
+                alt={photo.alt}
+                className="aspect-[4/3] w-full rounded-[13px] sm:rounded-[14px]"
+              />
+            </button>
           </div>
-          <h1 className="mt-2 max-w-[720px] text-[32px] font-extrabold leading-[1.1] tracking-[-0.03em] md:text-[44px]">
-            {album.title}
-          </h1>
-        </div>
-
-        <Link
-          to={`/events/${album.id}`}
-          className="accent-border hover:accent-tint whitespace-nowrap rounded-btn border px-5 py-3 text-sm font-bold text-accent transition-[background,translate] duration-300 ease-smooth"
-        >
-          About this event →
-        </Link>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-        {album.photos.map((photo, i) => (
-          <button
-            key={photo.id}
-            type="button"
-            data-stagger
-            onClick={() => setOpen(i)}
-            aria-label={`Open photo ${i + 1} of ${total}`}
-            className="reveal aspect-[4/3] overflow-hidden rounded-card transition-[opacity,translate,scale] duration-[450ms] ease-smooth hover:scale-[1.03]"
-          >
-            <CoverImage
-              src={photo.src}
-              alt={photo.alt || ""}
-              label="PHOTO"
-              className="h-full w-full"
-            />
-          </button>
         ))}
       </div>
 
@@ -67,8 +59,8 @@ export default function AlbumDetail() {
         photos={album.photos}
         index={open}
         onClose={() => setOpen(null)}
-        onPrev={prev}
-        onNext={next}
+        onPrev={() => setOpen((index) => (index - 1 + total) % total)}
+        onNext={() => setOpen((index) => (index + 1) % total)}
       />
     </section>
   );

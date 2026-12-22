@@ -122,3 +122,25 @@ create table if not exists contact_messages (
   message    text not null,
   created_at timestamptz not null default now()
 );
+
+-- One row of site-wide settings, edited from the organiser console.
+create table if not exists settings (
+  id             integer primary key default 1 check (id = 1),
+  auto_schedule  boolean not null default true,
+  editions_ahead integer not null default 3,
+  default_fee    integer not null default 150,
+  upi_id         text,
+  upi_name       text,
+  film_url       text,
+  updated_at     timestamptz not null default now()
+);
+insert into settings (id) values (1) on conflict (id) do nothing;
+
+-- Dates an organiser deleted, so the auto-scheduler does not put them back.
+create table if not exists skipped_dates (
+  event_date date primary key,
+  created_at timestamptz not null default now()
+);
+
+alter table events add column if not exists auto_created boolean not null default false;
+alter table contact_messages add column if not exists handled boolean not null default false;

@@ -1,45 +1,9 @@
 import { Link } from "react-router-dom";
+import Newsletter from "./Newsletter.jsx";
 import Wordmark from "./Wordmark.jsx";
 import { SOCIALS } from "../data/socials.js";
-import {
-  FacebookIcon,
-  InstagramIcon,
-  LinkedInIcon,
-  UsersIcon,
-  XIcon,
-} from "./icons.jsx";
-
-/* Everything here is a real route, the old #contact / #guidelines anchors
-   pointed at the footer itself, which was a link to nowhere. */
-const COLUMNS = [
-  {
-    id: "explore",
-    heading: "EXPLORE",
-    links: [
-      { label: "Home", to: "/" },
-      { label: "All events", to: "/events" },
-      { label: "Gallery", to: "/gallery" },
-    ],
-  },
-  {
-    id: "community",
-    heading: "COMMUNITY",
-    links: [
-      { label: "Guidelines", to: "/guidelines" },
-      { label: "House rules", to: "/guidelines#house-rules" },
-      { label: "Contact", to: "/contact" },
-    ],
-  },
-  {
-    id: "reach-us",
-    heading: "REACH US",
-    links: [
-      { label: "hello@business4.com", href: "mailto:hello@business4.com" },
-      { label: "9999658436", href: "tel:9999658436" },
-      { label: "Shaheedi Park, New Delhi", to: "/contact" },
-    ],
-  },
-];
+import { useSite } from "../context/SiteContext.jsx";
+import { FacebookIcon, InstagramIcon, LinkedInIcon, UsersIcon, XIcon } from "./icons.jsx";
 
 /* Add a network: add it to data/socials.js, then map its icon here. */
 const ICONS = {
@@ -50,109 +14,74 @@ const ICONS = {
   meetup: UsersIcon,
 };
 
-function FooterLink({ link }) {
-  const cls = "text-sm opacity-75 transition-opacity hover:opacity-100";
+const linkLook = "text-[15px] text-white/90 underline-offset-4 hover:text-white hover:underline";
 
-  if (link.to) {
-    return (
-      <Link to={link.to} className={cls}>
-        {link.label}
-      </Link>
-    );
-  }
-
+function Column({ heading, className = "", children }) {
   return (
-    <a
-      href={link.href}
-      className={cls}
-      {...(link.external
-        ? { target: "_blank", rel: "noopener noreferrer" }
-        : {})}
-    >
-      {link.label}
-    </a>
-  );
-}
-
-/**
- * Icons, not names. Five more text links would compete with the nav columns
- * for attention; five circles read as one object.
- */
-function Socials() {
-  const links = SOCIALS.filter((s) => s.url && ICONS[s.id]);
-  if (!links.length) return null;
-
-  return (
-    <div className="flex gap-2">
-      {links.map((s) => {
-        const Icon = ICONS[s.id];
-        return (
-          <a
-            key={s.id}
-            href={s.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`${s.label}, ${s.handle}`}
-            title={s.handle}
-            className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.08] text-white/70 transition-[scale,background,color] duration-300 ease-smooth hover:scale-110 hover:bg-white hover:text-ink"
-          >
-            <Icon className="h-[17px] w-[17px]" />
-          </a>
-        );
-      })}
+    <div className={`flex flex-col items-start gap-3 ${className}`}>
+      <h3 className="font-display text-[16px] font-black">{heading}</h3>
+      {children}
     </div>
   );
 }
 
+/** One big slab of blue clay at the bottom of every page. */
 export default function Footer() {
-  return (
-    <footer className="clay-dark rounded-t-[36px] bg-ink text-white sm:rounded-t-[56px]">
-      <div className="mx-auto max-w-shell px-5 sm:px-6 md:px-10">
-        <div className="grid grid-cols-1 gap-8 py-12 sm:grid-cols-2 md:py-16 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
-          <div>
-            <Wordmark tone="light" />
-            <p className="mt-3.5 max-w-[260px] text-sm leading-relaxed opacity-60">
-              A community of marketers, founders, and freelancers who meet,
-              learn, and grow together. Every second Saturday, at Shaheedi Park.
-            </p>
+  const { venue } = useSite();
 
-            <div className="mt-7">
-              <div className="mb-3 text-xs font-bold tracking-[0.08em] opacity-45">
-                FOLLOW
-              </div>
-              <Socials />
+  return (
+    <footer className="px-3 pb-3 pt-10 sm:px-5 sm:pb-5 md:pt-16">
+      <div className="clay-blue mx-auto max-w-[1360px] rounded-[28px] px-6 py-10 sm:rounded-[32px] sm:px-12 sm:py-14 lg:px-16">
+        <Newsletter />
+
+        <div className="mt-12 grid grid-cols-2 gap-10 border-t-2 border-white/20 pt-10 lg:grid-cols-[1.7fr_1fr_1fr_1.2fr]">
+          <div className="col-span-2 sm:col-span-1">
+            <Wordmark light />
+            <p className="mt-4 max-w-[290px] text-[15px] leading-relaxed text-white/90">
+              Founders, marketers and freelancers who meet every second Saturday
+              at {venue.shortName}.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-2.5">
+              {SOCIALS.filter((social) => social.url && ICONS[social.id]).map((social) => {
+                const Icon = ICONS[social.id];
+                return (
+                  <a
+                    key={social.id}
+                    href={social.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${social.label}, ${social.handle}`}
+                    className="btn btn-white h-11 w-11 p-0 text-accent"
+                  >
+                    <Icon className="h-[18px] w-[18px]" />
+                  </a>
+                );
+              })}
             </div>
           </div>
 
-          {COLUMNS.map((col) => (
-            <div key={col.id} id={col.id} className="flex flex-col gap-3">
-              <div className="mb-0.5 text-xs font-bold tracking-[0.08em] opacity-45">
-                {col.heading}
-              </div>
-              {col.links.map((link) => (
-                <FooterLink key={link.label} link={link} />
-              ))}
-            </div>
-          ))}
+          <Column heading="Explore">
+            <Link to="/events" className={linkLook}>Events</Link>
+            <Link to="/gallery" className={linkLook}>Gallery</Link>
+            <Link to="/team" className={linkLook}>Team</Link>
+          </Column>
+
+          <Column heading="Community">
+            <Link to="/guidelines" className={linkLook}>Guidelines</Link>
+            <Link to="/guidelines#house-rules" className={linkLook}>House rules</Link>
+            <Link to="/contact" className={linkLook}>Contact</Link>
+          </Column>
+
+          <Column heading="Reach us" className="col-span-2 sm:col-span-1">
+            <a href="mailto:hello@business4.com" className={linkLook}>hello@business4.com</a>
+            <a href={`tel:${venue.helpline}`} className={linkLook}>{venue.helpline}</a>
+            <Link to="/contact" className={`${linkLook} max-w-[220px]`}>{venue.name}, {venue.city}</Link>
+          </Column>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 py-6 text-[13px] opacity-55">
-          <span>
-            © {new Date().getFullYear()} Business 4.0 Community. All rights
-            reserved.
-          </span>
-          <span className="flex gap-[22px]">
-            <Link to="/guidelines" className="hover:text-white">
-              Guidelines
-            </Link>
-            <Link to="/guidelines#house-rules" className="hover:text-white">
-              Code of conduct
-            </Link>
-            <Link to="/contact" className="hover:text-white">
-              Contact
-            </Link>
-          </span>
-        </div>
+        <p className="mt-10 text-[14px] text-white/85">
+          © {new Date().getFullYear()} Business 4.0 Community
+        </p>
       </div>
     </footer>
   );

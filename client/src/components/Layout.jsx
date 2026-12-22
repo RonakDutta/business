@@ -3,23 +3,20 @@ import Navbar from "./Navbar.jsx";
 import Footer from "./Footer.jsx";
 import ScrollToTop from "./ScrollToTop.jsx";
 
-/*
-  `overflow-x-clip`, not `overflow-x-hidden`.
-
-  `hidden` computes the other axis to `auto`, which quietly makes this div a
-  scroll container, and a sticky child scopes itself to its nearest scroll
-  container. The page scrolls on the viewport, this div never scrolls, so the
-  navbar had nothing to stick to and rode away with the content.
-
-  `clip` does the same horizontal clipping without creating a scroll container.
-  Same fix on `body` in index.css.
-*/
+/* `overflow-x-clip`, not `hidden`: `hidden` makes this div a scroll container
+   and the sticky navbar would have nothing to stick to. */
 export default function Layout() {
   return (
-    <div className="overflow-x-clip bg-canvas">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-canvas">
+      <a
+        href="#main"
+        className="btn btn-primary sr-only z-[90] focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+      >
+        Skip to content
+      </a>
       <ScrollToTop />
       <Navbar />
-      <main>
+      <main id="main" className="flex-1">
         <Outlet />
       </main>
       <Footer />

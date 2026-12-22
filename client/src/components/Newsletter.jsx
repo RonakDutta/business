@@ -1,63 +1,78 @@
 import { useState } from "react";
+import { subscribersApi } from "../api";
+import { EnvelopeArt } from "./ClayArt.jsx";
+import { BusyButton } from "./ui.jsx";
+import { CheckIcon } from "./icons.jsx";
 
+/** The sign-up strip at the top of the footer. Sits on the blue slab. */
 export default function Newsletter() {
   const [email, setEmail] = useState("");
-  const [status, setStatus] = useState(null); // null | 'ok' | 'error'
+  const [status, setStatus] = useState("idle"); // idle | busy | done
+  const [error, setError] = useState("");
 
-  const subscribe = () => {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setStatus("error");
+  async function subscribe(event) {
+    event.preventDefault();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError("That email doesn't look right. Check it and try again.");
       return;
     }
-    // TODO: wire to your mailing-list endpoint
-    setStatus("ok");
-    setEmail("");
-  };
+
+    setStatus("busy");
+    setError("");
+    try {
+      await subscribersApi.subscribe(email.trim());
+      setStatus("done");
+    } catch (err) {
+      setError(err.message);
+      setStatus("idle");
+    }
+  }
 
   return (
-    <div className="grid grid-cols-1 items-center gap-10 border-b border-white/10 py-14 md:grid-cols-2 md:py-16">
-      <div>
-        <div className="mb-2.5 text-[26px] font-extrabold tracking-[-0.025em] md:text-[30px]">
-          Join the community
+    <div className="flex flex-col gap-7 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex items-center gap-5">
+        <EnvelopeArt className="w-[64px] shrink-0 sm:w-[76px]" />
+        <div>
+          <h2 className="text-[25px] font-black leading-tight tracking-[-0.02em] sm:text-[30px]">
+            Hear about the next one
+          </h2>
+          <p className="mt-1.5 max-w-[360px] text-[15.5px] leading-relaxed text-white/90">
+            New dates and notes from the room. Nothing else.
+          </p>
         </div>
-        <p className="max-w-[360px] text-base leading-relaxed opacity-[0.66]">
-          Get new events and community notes in your inbox. No noise.
+      </div>
+
+      {status === "done" ? (
+        <p className="clay-sm clay-mint flex items-center gap-3 rounded-full px-6 py-4 font-display text-[16px] font-extrabold text-ink">
+          <CheckIcon className="h-5 w-5" />
+          You're on the list.
         </p>
-      </div>
-
-      <div>
-        <div className="flex w-full flex-col gap-2.5 sm:flex-row">
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              setStatus(null);
-            }}
-            onKeyDown={(e) => e.key === "Enter" && subscribe()}
-            placeholder="you@email.com"
-            className="flex-1 rounded-btn border border-white/25 bg-transparent px-5 py-[15px] text-[15px] text-white transition-colors duration-300 placeholder:text-white/40 focus:border-accent focus:outline-none"
-          />
-          <button
-            type="button"
-            onClick={subscribe}
-            className="whitespace-nowrap rounded-btn bg-accent px-7 py-[15px] text-[15px] font-bold text-white transition-transform duration-300 ease-smooth"
-          >
-            Subscribe
-          </button>
-        </div>
-
-        {status === "ok" && (
-          <p className="mt-3 text-sm text-white/70">
-            You're on the list. Watch your inbox for the next event.
-          </p>
-        )}
-        {status === "error" && (
-          <p className="mt-3 text-sm text-red-300">
-            That email doesn't look right. Check it and try again.
-          </p>
-        )}
-      </div>
+      ) : (
+        <form onSubmit={subscribe} noValidate className="w-full lg:max-w-[460px]">
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <input
+              type="email"
+              autoComplete="email"
+              aria-label="Your email"
+              placeholder="you@email.com"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setError("");
+              }}
+              className="clay-field min-w-0 flex-1 rounded-full px-6 [--clay-shade:#1b3fae]"
+            />
+            <BusyButton type="submit" busy={status === "busy"} className="btn-white">
+              Subscribe
+            </BusyButton>
+          </div>
+          {error && (
+            <p role="alert" className="mt-3 px-2 text-[14.5px] font-bold">
+              {error}
+            </p>
+          )}
+        </form>
+      )}
     </div>
   );
 }

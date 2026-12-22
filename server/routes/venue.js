@@ -1,7 +1,10 @@
 const router = require("express").Router();
 const pool = require("../db");
+const validId = require("../middleware/validId");
 const authorization = require("../middleware/authorization");
 const admin = require("../middleware/admin");
+
+router.param("id", validId);
 
 function formatVenue(row) {
   return {

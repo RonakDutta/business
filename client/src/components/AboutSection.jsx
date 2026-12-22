@@ -1,25 +1,17 @@
 import Stats from "./Stats.jsx";
-import { ClayChat, Squiggle } from "./Decor.jsx";
-import { CheckIcon } from "./icons.jsx";
+import { Heading } from "./ui.jsx";
 import { audience, stats } from "../data/events.js";
+import { toneAt } from "../lib/tones.js";
 
-// Page 1 of the sketch, under the hero: what Business 4.0 actually is, who it
-// is for, and the numbers behind it.
 export default function AboutSection() {
   return (
-    <section
-      id="about"
-      className="relative px-5 py-16 sm:px-6 md:px-10 md:py-24"
-    >
+    <section id="about" className="scroll-mt-24 px-5 py-14 sm:px-6 md:px-10 md:py-20">
       <div className="mx-auto max-w-shell">
-        <div className="grid gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
+        <div className="grid items-center gap-12 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
           <div className="reveal">
-            <h2 className="text-[28px] font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-[34px] md:text-[40px]">
-              Not a seminar. A room where people actually talk.
-            </h2>
-            <Squiggle className="mt-3 h-3 w-24 text-accent/55" />
+            <Heading>Not a seminar. A room where people actually talk.</Heading>
 
-            <div className="mt-6 flex max-w-[620px] flex-col gap-4 text-[16px] leading-[1.75] text-muted sm:text-[17px]">
+            <div className="mt-6 flex max-w-[620px] flex-col gap-4 text-[17px] leading-[1.75] text-muted sm:text-[18px]">
               <p>
                 Business 4.0 started as a handful of people meeting on a
                 Saturday morning because the usual networking events were all
@@ -35,36 +27,18 @@ export default function AboutSection() {
           </div>
 
           <div className="reveal" data-delay="0.1">
-            <div className="clay rounded-panel bg-white p-6 sm:p-8">
-              <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-subtle">
-                Who turns up
-              </div>
-
-              <ul className="mt-5 flex flex-col gap-3.5">
-                {audience.map((person) => (
-                  <li key={person} className="flex items-center gap-3">
-                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent/10 text-accent">
-                      <CheckIcon className="h-3.5 w-3.5" />
-                    </span>
-                    <span className="text-[15px] font-bold text-ink sm:text-[16px]">
-                      {person}
-                    </span>
+            <div className="clay clay-white rounded-panel p-6 sm:p-8">
+              <h3 className="text-[22px] font-black tracking-[-0.02em]">Who turns up</h3>
+              <ul className="mt-5 grid grid-cols-2 gap-3.5">
+                {audience.map((person, index) => (
+                  <li
+                    key={person}
+                    className={`clay-sm grid min-h-[76px] place-items-center rounded-[16px] px-3 py-3 text-center font-display text-[15.5px] font-extrabold leading-tight sm:text-[17px] ${toneAt(index)}`}
+                  >
+                    {person}
                   </li>
                 ))}
               </ul>
-
-              <p className="mt-6 border-t border-line pt-5 text-[14px] leading-relaxed text-muted">
-                If you are building something, or seriously plan to, you are
-                in the right room.
-              </p>
-            </div>
-
-            <div className="mt-8 flex items-center gap-5">
-              <ClayChat className="pointer-events-none h-auto w-[150px] shrink-0 sm:w-[180px]" />
-              <p className="text-[15px] font-bold leading-[1.5] tracking-[-0.01em] text-ink sm:text-[16px]">
-                No stage. No sales deck. Just the room and whatever you brought
-                to it.
-              </p>
             </div>
           </div>
         </div>

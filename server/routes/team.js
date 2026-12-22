@@ -1,9 +1,12 @@
 const router = require("express").Router();
 const pool = require("../db");
+const validId = require("../middleware/validId");
 const authorization = require("../middleware/authorization");
 const admin = require("../middleware/admin");
 const upload = require("../middleware/upload");
 const { uploadImage, deleteImage } = require("../utils/cloudinary");
+
+router.param("id", validId);
 
 function formatMember(row) {
   return {
@@ -62,6 +65,10 @@ router.post("/", authorization, admin, upload.single("image"), async (req, res) 
 
     res.status(201).json({ member: formatMember(result.rows[0]) });
   } catch (err) {
+    if (err.status) {
+      return res.status(err.status).json({ error: err.message });
+    }
+
     console.error(err.message);
     res.status(500).json({ error: "Something went wrong." });
   }
@@ -83,7 +90,6 @@ router.patch("/:id", authorization, admin, upload.single("image"), async (req, r
     let imagePublicId = member.image_public_id;
 
     if (req.file) {
-      await deleteImage(imagePublicId);
       const image = await uploadImage(req.file.buffer, "team");
       imageUrl = image.url;
       imagePublicId = image.publicId;
@@ -93,7 +99,7 @@ router.patch("/:id", authorization, admin, upload.single("image"), async (req, r
 
     let newPosition = member.position;
     if (position !== undefined) {
-      newPosition = Number(position);
+      newPosition = Number(position) || 0;
     }
 
     const result = await pool.query(
@@ -106,15 +112,23 @@ router.patch("/:id", authorization, admin, upload.single("image"), async (req, r
         req.params.id,
         name || member.name,
         role || member.role,
-        linkedin || member.linkedin_url,
+        linkedin === undefined ? member.linkedin_url : linkedin || null,
         newPosition,
         imageUrl,
         imagePublicId,
       ],
     );
 
+    if (imagePublicId !== member.image_public_id) {
+      await deleteImage(member.image_public_id);
+    }
+
     res.json({ member: formatMember(result.rows[0]) });
   } catch (err) {
+    if (err.status) {
+      return res.status(err.status).json({ error: err.message });
+    }
+
     console.error(err.message);
     res.status(500).json({ error: "Something went wrong." });
   }
