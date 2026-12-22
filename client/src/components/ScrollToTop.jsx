@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { useLocation } from "react-router-dom";
 
 /**
@@ -12,7 +12,9 @@ import { useLocation } from "react-router-dom";
 export default function ScrollToTop() {
   const { pathname, hash } = useLocation();
 
-  useEffect(() => {
+  // Before the new page is painted. Any later and it shows for a moment at the
+  // old page's scroll position, then jumps.
+  useLayoutEffect(() => {
     if (hash) {
       const target = document.getElementById(hash.slice(1));
       if (target) {
