@@ -88,28 +88,18 @@ function startRoad(container, onReady) {
   });
   resizing.observe(container);
 
+  // Stops only once the hero is well off screen, and starts again before it is
+  // back. A quick scroll can report several changes at once: the last is current.
   const watching = new IntersectionObserver(
-    ([entry]) => worker.postMessage({ type: "paused", value: !entry.isIntersecting }),
-    { threshold: 0.05 },
+    (entries) =>
+      worker.postMessage({ type: "paused", value: !entries.at(-1).isIntersecting }),
+    { rootMargin: "200px 0px" },
   );
   watching.observe(container);
-
-  let scrollTimer;
-  const onScroll = () => {
-    if (!scrollTimer) worker.postMessage({ type: "scrolling", value: true });
-    clearTimeout(scrollTimer);
-    scrollTimer = setTimeout(() => {
-      scrollTimer = null;
-      worker.postMessage({ type: "scrolling", value: false });
-    }, 200);
-  };
-  window.addEventListener("scroll", onScroll, { passive: true });
 
   return () => {
     resizing.disconnect();
     watching.disconnect();
-    window.removeEventListener("scroll", onScroll);
-    clearTimeout(scrollTimer);
     worker.terminate();
     canvas.remove();
   };
