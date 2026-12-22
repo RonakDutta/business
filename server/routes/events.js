@@ -5,13 +5,16 @@ const admin = require("../middleware/admin");
 const upload = require("../middleware/upload");
 const { uploadImage, deleteImage } = require("../utils/cloudinary");
 const { addRowToSheet, rsvpTab } = require("../utils/sheets");
+const { isPastEvent, isValidDate } = require("../utils/dates");
+const { topUpSchedule, topUpScheduleIfDue } = require("../utils/scheduler");
+const validId = require("../middleware/validId");
+const { formLimit } = require("../middleware/rateLimit");
 
+router.param("id", validId);
+router.param("eventId", validId);
+
+const MAX_COMMENT_LENGTH = 600;
 const DEFAULT_TITLE = "Business4.0 Meetup (Entry Fee Applicable)";
-
-function isPastEvent(eventDate) {
-  const endTime = new Date(`${eventDate}T13:00:00+05:30`);
-  return endTime.getTime() < Date.now();
-}
 
 function formatEvent(row, photos, attendees) {
   const past = isPastEvent(row.event_date);
@@ -34,9 +37,27 @@ function formatEvent(row, photos, attendees) {
     cancelled: row.cancelled,
     isPast: past,
     status: status,
-    photos: photos || [],
+    autoCreated: row.auto_created,
+    // `photos` is just the addresses, `gallery` also has the ids for deleting.
+    photos: (photos || []).map((photo) => photo.url),
+    gallery: photos || [],
     attendees: attendees || [],
   };
+}
+
+// "150" -> 150. Anything that isn't a sensible number gives the fallback.
+function toWholeNumber(value, fallback) {
+  const number = Math.round(Number(value));
+
+  if (value === "" || value === undefined || value === null) {
+    return fallback;
+  }
+
+  if (!Number.isFinite(number) || number < 0) {
+    return fallback;
+  }
+
+  return number;
 }
 
 function toParagraphs(description) {
@@ -121,12 +142,25 @@ async function copyRsvpToSheet(userId, eventId, paymentRef) {
   ]);
 }
 
+async function skipDate(date) {
+  if (isPastEvent(date)) {
+    return;
+  }
+
+  await pool.query(
+    "INSERT INTO skipped_dates (event_date) VALUES ($1) ON CONFLICT (event_date) DO NOTHING",
+    [date],
+  );
+}
+
 router.get("/", async (req, res) => {
   try {
+    await topUpScheduleIfDue();
+
     const eventRows = await pool.query("SELECT * FROM events ORDER BY event_date DESC");
 
     const photoRows = await pool.query(
-      "SELECT event_id, url FROM photos ORDER BY position, created_at",
+      "SELECT id, event_id, url, alt FROM photos ORDER BY position, created_at",
     );
 
     const attendeeRows = await pool.query(
@@ -143,7 +177,7 @@ router.get("/", async (req, res) => {
       const photos = [];
       for (const photo of photoRows.rows) {
         if (photo.event_id === row.id) {
-          photos.push(photo.url);
+          photos.push({ id: photo.id, url: photo.url, alt: photo.alt });
         }
       }
 
@@ -173,7 +207,7 @@ router.get("/:id", async (req, res) => {
     }
 
     const photoRows = await pool.query(
-      "SELECT url FROM photos WHERE event_id = $1 ORDER BY position, created_at",
+      "SELECT id, url, alt FROM photos WHERE event_id = $1 ORDER BY position, created_at",
       [req.params.id],
     );
 
@@ -186,10 +220,9 @@ router.get("/:id", async (req, res) => {
       [req.params.id],
     );
 
-    const photos = photoRows.rows.map((photo) => photo.url);
     const attendees = attendeeRows.rows.map((row) => ({ id: row.id, name: row.name }));
 
-    res.json({ event: formatEvent(eventRows.rows[0], photos, attendees) });
+    res.json({ event: formatEvent(eventRows.rows[0], photoRows.rows, attendees) });
   } catch (err) {
     console.error(err.message);
     res.status(500).json({ error: "Something went wrong." });
@@ -200,7 +233,7 @@ router.post("/", authorization, admin, upload.single("image"), async (req, res) 
   try {
     const { date, title, entryFee, description, attendeeCount } = req.body;
 
-    if (!date) {
+    if (!isValidDate(date)) {
       return res.status(400).json({ error: "A meetup needs a date." });
     }
 
@@ -221,18 +254,25 @@ router.post("/", authorization, admin, upload.single("image"), async (req, res) 
       [
         date,
         (title || "").trim() || DEFAULT_TITLE,
-        Number(entryFee) || 0,
+        toWholeNumber(entryFee, 0),
         toParagraphs(description),
-        Number(attendeeCount) || 0,
+        toWholeNumber(attendeeCount, 0),
         imageUrl,
         imagePublicId,
       ],
     );
 
+    // Adding a date by hand means it is wanted again.
+    await pool.query("DELETE FROM skipped_dates WHERE event_date = $1", [date]);
+
     res.status(201).json({ event: formatEvent(newEvent.rows[0]) });
   } catch (err) {
     if (err.code === "23505") {
-      return res.status(409).json({ error: "That already exists." });
+      return res.status(409).json({ error: "There is already a meetup on that date." });
+    }
+
+    if (err.status) {
+      return res.status(err.status).json({ error: err.message });
     }
 
     console.error(err.message);
@@ -253,24 +293,25 @@ router.patch("/:id", authorization, admin, upload.single("image"), async (req, r
     let imageUrl = event.image_url;
     let imagePublicId = event.image_public_id;
 
+    const { date, title, entryFee, description, attendeeCount, cancelled, removeImage } = req.body;
+
+    if (date !== undefined && !isValidDate(date)) {
+      return res.status(400).json({ error: "That date doesn't look right." });
+    }
+
+    // Upload the new image before deleting the old one, so a failed upload
+    // never leaves the event with no image.
     if (req.file) {
-      await deleteImage(imagePublicId);
       const image = await uploadImage(req.file.buffer, "events");
       imageUrl = image.url;
       imagePublicId = image.publicId;
+    } else if (removeImage === true || removeImage === "true") {
+      imageUrl = null;
+      imagePublicId = null;
     }
 
-    const { date, title, entryFee, description, attendeeCount, cancelled } = req.body;
-
-    let newEntryFee = event.entry_fee;
-    if (entryFee !== undefined) {
-      newEntryFee = Number(entryFee);
-    }
-
-    let newAttendeeCount = event.attendee_count;
-    if (attendeeCount !== undefined) {
-      newAttendeeCount = Number(attendeeCount);
-    }
+    const newEntryFee = toWholeNumber(entryFee, event.entry_fee);
+    const newAttendeeCount = toWholeNumber(attendeeCount, event.attendee_count);
 
     let newCancelled = event.cancelled;
     if (cancelled !== undefined) {
@@ -303,10 +344,24 @@ router.patch("/:id", authorization, admin, upload.single("image"), async (req, r
       ],
     );
 
+    if (imagePublicId !== event.image_public_id) {
+      await deleteImage(event.image_public_id);
+    }
+
+    // Moved to another day? Don't let the scheduler fill the old one again.
+    if (date && date !== event.event_date) {
+      await skipDate(event.event_date);
+      await pool.query("DELETE FROM skipped_dates WHERE event_date = $1", [date]);
+    }
+
     res.json({ event: formatEvent(result.rows[0]) });
   } catch (err) {
     if (err.code === "23505") {
-      return res.status(409).json({ error: "That already exists." });
+      return res.status(409).json({ error: "There is already a meetup on that date." });
+    }
+
+    if (err.status) {
+      return res.status(err.status).json({ error: err.message });
     }
 
     console.error(err.message);
@@ -316,8 +371,13 @@ router.patch("/:id", authorization, admin, upload.single("image"), async (req, r
 
 router.delete("/:id", authorization, admin, async (req, res) => {
   try {
+    // Deleting the event deletes its photo rows, so note the files first.
+    const photos = await pool.query("SELECT public_id FROM photos WHERE event_id = $1", [
+      req.params.id,
+    ]);
+
     const result = await pool.query(
-      "DELETE FROM events WHERE id = $1 RETURNING image_public_id",
+      "DELETE FROM events WHERE id = $1 RETURNING event_date, image_public_id",
       [req.params.id],
     );
 
@@ -325,7 +385,13 @@ router.delete("/:id", authorization, admin, async (req, res) => {
       return res.status(404).json({ error: "Event not found." });
     }
 
+    await skipDate(result.rows[0].event_date);
+    await topUpSchedule();
+
     await deleteImage(result.rows[0].image_public_id);
+    for (const photo of photos.rows) {
+      await deleteImage(photo.public_id);
+    }
 
     res.status(204).end();
   } catch (err) {
@@ -337,18 +403,48 @@ router.delete("/:id", authorization, admin, async (req, res) => {
 router.post("/:eventId/rsvp", authorization, async (req, res) => {
   const eventId = req.params.eventId;
   const userId = req.user.id;
-  const paymentRef = req.body.paymentRef || null;
+  let paymentRef = null;
 
   const client = await pool.connect();
 
   try {
     await client.query("BEGIN");
 
-    const event = await client.query("SELECT id FROM events WHERE id = $1", [eventId]);
+    const event = await client.query(
+      "SELECT id, event_date, entry_fee, cancelled FROM events WHERE id = $1",
+      [eventId],
+    );
 
     if (event.rows.length === 0) {
       await client.query("ROLLBACK");
       return res.status(404).json({ error: "Event not found." });
+    }
+
+    if (event.rows[0].cancelled || isPastEvent(event.rows[0].event_date)) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "This meetup isn't taking RSVPs any more." });
+    }
+
+    // A paid meetup needs a payment first. Someone who paid, gave up their seat
+    // and came back does not have to pay twice. With no UPI ID set in the
+    // console there is nowhere to pay online, so people pay at the door.
+    const settings = await client.query("SELECT upi_id FROM settings WHERE id = 1");
+    const paysOnline = settings.rows.length > 0 && Boolean(settings.rows[0].upi_id);
+
+    if (event.rows[0].entry_fee > 0 && paysOnline) {
+      const payment = await client.query(
+        `SELECT payment_ref FROM payments
+         WHERE user_id = $1 AND event_id = $2 AND status <> 'rejected'
+         ORDER BY created_at DESC LIMIT 1`,
+        [userId, eventId],
+      );
+
+      if (payment.rows.length === 0) {
+        await client.query("ROLLBACK");
+        return res.status(402).json({ error: "Add your payment screenshot first." });
+      }
+
+      paymentRef = payment.rows[0].payment_ref;
     }
 
     const existing = await client.query(
@@ -431,7 +527,10 @@ router.delete("/:eventId/rsvp", authorization, async (req, res) => {
 router.get("/:eventId/rsvps", authorization, admin, async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT u.id, u.name, u.email, r.payment_ref, r.created_at
+      `SELECT u.id, u.name, u.email, r.payment_ref, r.created_at,
+              (SELECT p.status FROM payments p
+               WHERE p.user_id = r.user_id AND p.event_id = r.event_id
+               ORDER BY p.created_at DESC LIMIT 1) AS payment_status
        FROM rsvps r
        JOIN users u ON u.id = r.user_id
        WHERE r.event_id = $1 AND r.status = 'going'
@@ -488,6 +587,72 @@ router.post("/:eventId/photos", authorization, admin, upload.single("image"), as
     );
 
     res.status(201).json({ photo: result.rows[0] });
+  } catch (err) {
+    if (err.status) {
+      return res.status(err.status).json({ error: err.message });
+    }
+
+    console.error(err.message);
+    res.status(500).json({ error: "Something went wrong." });
+  }
+});
+
+router.get("/:eventId/comments", async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT c.id, c.body, c.created_at, u.id AS user_id, u.name
+       FROM comments c
+       JOIN users u ON u.id = c.user_id
+       WHERE c.event_id = $1
+       ORDER BY c.created_at DESC`,
+      [req.params.eventId],
+    );
+
+    const comments = result.rows.map((row) => ({
+      id: row.id,
+      body: row.body,
+      createdAt: row.created_at,
+      author: { id: row.user_id, name: row.name },
+    }));
+
+    res.json({ comments });
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).json({ error: "Something went wrong." });
+  }
+});
+
+router.post("/:eventId/comments", authorization, formLimit, async (req, res) => {
+  try {
+    const body = String(req.body.body || "").trim();
+
+    if (!body) {
+      return res.status(400).json({ error: "Write something first." });
+    }
+
+    if (body.length > MAX_COMMENT_LENGTH) {
+      return res.status(400).json({ error: `Keep it under ${MAX_COMMENT_LENGTH} characters.` });
+    }
+
+    const event = await pool.query("SELECT event_date, cancelled FROM events WHERE id = $1", [
+      req.params.eventId,
+    ]);
+
+    if (event.rows.length === 0) {
+      return res.status(404).json({ error: "Event not found." });
+    }
+
+    if (event.rows[0].cancelled || !isPastEvent(event.rows[0].event_date)) {
+      return res.status(409).json({ error: "Comments open once the meetup has happened." });
+    }
+
+    await pool.query("INSERT INTO comments (event_id, user_id, body) VALUES ($1, $2, $3)", [
+      req.params.eventId,
+      req.user.id,
+      body,
+    ]);
+
+    res.status(201).json({ ok: true });
   } catch (err) {
     console.error(err.message);
     res.status(500).json({ error: "Something went wrong." });

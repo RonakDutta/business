@@ -4,10 +4,16 @@ const express = require("express");
 const cors = require("cors");
 const morgan = require("morgan");
 const pool = require("./db");
+const ensureSchema = require("./db/ensureSchema");
+const { topUpSchedule } = require("./utils/scheduler");
 const { isCloudinaryConfigured } = require("./utils/cloudinary");
 const { isSheetsConfigured } = require("./utils/sheets");
 
 const app = express();
+
+// The host sits in front of the server, so this is needed to see real visitor
+// addresses. Without it the rate limits would count everyone as one person.
+app.set("trust proxy", 1);
 
 const allowedOrigins = (process.env.CLIENT_ORIGIN || "http://localhost:5173")
   .split(",")
@@ -52,6 +58,9 @@ app.use("/api/payments", require("./routes/payments"));
 app.use("/api/subscribers", require("./routes/subscribers"));
 app.use("/api/contact", require("./routes/contact"));
 app.use("/api/venue", require("./routes/venue"));
+app.use("/api/comments", require("./routes/comments"));
+app.use("/api/settings", require("./routes/settings"));
+app.use("/api/admin", require("./routes/admin"));
 
 app.use((req, res) => {
   res.status(404).json({ error: `Not found: ${req.method} ${req.originalUrl}` });
@@ -76,11 +85,30 @@ if (!process.env.JWT_SECRET) console.warn("Missing JWT_SECRET in .env");
 
 const PORT = process.env.PORT || 4000;
 
-const server = app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
+// Get the tables ready and put the next meetups on the calendar. If the
+// database is asleep the server still starts, and the next visit tries again.
+async function prepareDatabase() {
+  try {
+    await ensureSchema();
+    await topUpSchedule();
+  } catch (err) {
+    console.error("Could not prepare the database:", err.message);
+  }
+}
+
+let server;
+
+prepareDatabase().then(() => {
+  server = app.listen(PORT, () => {
+    console.log(`Server running on http://localhost:${PORT}`);
+  });
 });
 
 const shutDown = () => {
+  if (!server) {
+    process.exit(0);
+  }
+
   server.close(async () => {
     await pool.end();
     process.exit(0);

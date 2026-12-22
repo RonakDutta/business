@@ -14,6 +14,12 @@ const isCloudinaryConfigured = Boolean(
 );
 
 function uploadImage(fileBuffer, folderName) {
+  if (!isCloudinaryConfigured) {
+    const err = new Error("Image uploads aren't set up on the server yet.");
+    err.status = 503;
+    return Promise.reject(err);
+  }
+
   const mainFolder = process.env.CLOUDINARY_FOLDER || "business4";
   const folder = `${mainFolder}/${folderName}`;
 
@@ -34,7 +40,7 @@ function uploadImage(fileBuffer, folderName) {
 }
 
 async function deleteImage(publicId) {
-  if (!publicId) {
+  if (!publicId || !isCloudinaryConfigured) {
     return;
   }
 

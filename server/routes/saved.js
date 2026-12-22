@@ -1,6 +1,9 @@
 const router = require("express").Router();
 const pool = require("../db");
+const validId = require("../middleware/validId");
 const authorization = require("../middleware/authorization");
+
+router.param("eventId", validId);
 
 router.get("/", authorization, async (req, res) => {
   try {
@@ -26,6 +29,11 @@ router.put("/:eventId", authorization, async (req, res) => {
 
     res.status(204).end();
   } catch (err) {
+    // The event was deleted while they were looking at it.
+    if (err.code === "23503") {
+      return res.status(404).json({ error: "Event not found." });
+    }
+
     console.error(err.message);
     res.status(500).json({ error: "Something went wrong." });
   }

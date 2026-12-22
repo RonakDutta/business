@@ -2,10 +2,11 @@ const router = require("express").Router();
 const pool = require("../db");
 const authorization = require("../middleware/authorization");
 const admin = require("../middleware/admin");
+const { formLimit } = require("../middleware/rateLimit");
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-router.post("/", async (req, res) => {
+router.post("/", formLimit, async (req, res) => {
   try {
     const email = (req.body.email || "").trim().toLowerCase();
 

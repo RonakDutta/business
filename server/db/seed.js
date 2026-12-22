@@ -20,7 +20,7 @@ async function seedVenue() {
     `INSERT INTO venues (name, short_name, address, city, gate, metro, helpline, is_default)
      VALUES ($1, $2, $3, $4, $5, $6, $7, true)`,
     [
-      "Project Otenga , Shaheedi Park",
+      "Project Otenga, Shaheedi Park",
       "Project Otenga",
       "Gate No. 1, Bahadur Shah Zafar Marg, inside Shaheedi Park",
       "New Delhi 110002",

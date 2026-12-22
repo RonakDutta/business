@@ -1,8 +1,11 @@
 const router = require("express").Router();
 const pool = require("../db");
+const validId = require("../middleware/validId");
 const authorization = require("../middleware/authorization");
 const admin = require("../middleware/admin");
 const { deleteImage } = require("../utils/cloudinary");
+
+router.param("id", validId);
 
 router.delete("/:id", authorization, admin, async (req, res) => {
   try {
