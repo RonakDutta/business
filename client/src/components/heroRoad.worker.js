@@ -508,7 +508,6 @@ class App {
   constructor(canvas, width, height, options) {
     this.options = options;
     this.paused = false;
-    this.scrolling = false;
     this.running = false;
     // Own clock: advances only while the road is actually moving, so a pause
     // never makes the lights leap forward on resume.
@@ -623,15 +622,9 @@ class App {
     }
     requestAnimationFrame(this.tick);
 
-    // While the page scrolls it draws every other frame (about 30fps) so the
-    // GPU has room for the scroll. Time keeps counting between drawn frames,
-    // so the road's speed is the same either way.
     const now = performance.now();
-    const passed = (now - this.last) / 1000;
-    if (this.scrolling && passed < 1 / 32) return;
+    const delta = Math.min((now - this.last) / 1000, 1 / 20);
     this.last = now;
-
-    const delta = Math.min(passed, 1 / 20);
     this.composer.render(delta);
     this.update(delta);
     if (!this.ready) {
@@ -651,7 +644,5 @@ self.onmessage = ({ data }) => {
     app.resize(data.width, data.height);
   } else if (data.type === "paused") {
     app.setPaused(data.value);
-  } else if (data.type === "scrolling") {
-    app.scrolling = data.value;
   }
 };
